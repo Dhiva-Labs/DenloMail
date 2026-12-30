@@ -1,0 +1,10 @@
+/* Light mail design tokens. Colour tokens for the four systems are generated from themes.py and placed below. */
+:root{
+  --font:"Instrument Sans","Segoe UI Variable Text","SF Pro Text","Roboto","Noto Sans",sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s12:48px;
+  --r-thumb:8px;--r-ctl:12px;--r-row:16px;--r-sheet:24px;--r-full:999px;
+  --t-press:90ms;--t-quick:140ms;--t-move:240ms;--t-open:340ms;--t-leave:200ms;
+  --e-std:cubic-bezier(.2,0,0,1);--e-enter:cubic-bezier(.05,.7,.1,1);--e-leave:cubic-bezier(.3,0,.8,.15);--e-spring:cubic-bezier(.3,1.3,.5,1);
+  --shadow:0 12px 32px -8px rgba(20,10,30,.28),0 2px 6px rgba(20,10,30,.10);
+}
+/*THEMES*/

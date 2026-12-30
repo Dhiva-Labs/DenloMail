@@ -1,0 +1,37 @@
+[package]
+name = "lightmail-app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "The window of Denlo Mail"
+
+[lib]
+name = "lightmail_app"
+
+[[bin]]
+name = "light-mail"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+dirs = "7"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif", "ico"] }
+lightmail-core = { path = "../core" }
+lightmail-engine = { path = "../engine" }
+lightmail-kit = { path = "../kit" }
+lightmail-page = { path = "../page" }
+lightmail-pen = { path = "../pen" }
+parley = { version = "0.14", default-features = false, features = ["std"] }
+url = "2.5"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+winit = { version = "0.30.13", features = ["android-native-activity"] }
+
+[dev-dependencies]
+lightmail-core = { path = "../core" }
+
+[build-dependencies]
+winresource = "0.1"

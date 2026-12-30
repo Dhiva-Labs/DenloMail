@@ -1,0 +1,30 @@
+[package]
+name = "lightmail-page"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Shows a mail the way its sender designed it, without scripts and without any network of its own"
+
+[features]
+default = ["pdf"]
+pdf = ["dep:hayro"]
+
+[dependencies]
+blitz-dom = { version = "=0.3.0-beta.8", default-features = false, features = ["svg", "woff", "floats", "system-fonts", "text-transform-icu"] }
+blitz-paint = { version = "=0.3.0-beta.8", default-features = false, features = ["svg"] }
+blitz-traits = "=0.3.0-beta.8"
+anyrender = "0.16"
+kurbo = "0.13"
+peniko = "0.6"
+anyrender_vello_cpu = "0.20"
+parley = { version = "0.14", default-features = false, features = ["std", "system"] }
+html5ever = "0.40"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+base64 = "0.23"
+percent-encoding = "2.3"
+stylo = "0.26"
+url = "2.5"
+hayro = { version = "0.10", optional = true }
+
+[dev-dependencies]
+png = "0.18"

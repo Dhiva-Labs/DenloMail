@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["core", "cli", "bridge", "engine", "kit", "page", "pen", "app", "android/native"]
+default-members = ["core", "cli", "bridge", "engine", "kit", "page", "pen", "app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Enough for readable crash reports, at a quarter of the disk space.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# Our own copy of the page engine, locked down to what showing a mail needs.
+[patch.crates-io]
+blitz-dom = { path = "page/engine/blitz-dom" }
+blitz-paint = { path = "page/engine/blitz-paint" }
+
+# Nearly as fast as a release, but built in a fraction of the time.
+[profile.quick]
+inherits = "release"
+lto = "off"
+codegen-units = 16
+opt-level = 2
+strip = false

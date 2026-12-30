@@ -1,0 +1,143 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}/* tokens.css */
+/* Light mail design tokens. Colour tokens for the four systems are generated from themes.py and placed below. */
+:root{
+  --font:"Instrument Sans","Segoe UI Variable Text","SF Pro Text","Roboto","Noto Sans",sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s12:48px;
+  --r-thumb:8px;--r-ctl:12px;--r-row:16px;--r-sheet:24px;--r-full:999px;
+  --t-press:90ms;--t-quick:140ms;--t-move:240ms;--t-open:340ms;--t-leave:200ms;
+  --e-std:cubic-bezier(.2,0,0,1);--e-enter:cubic-bezier(.05,.7,.1,1);--e-leave:cubic-bezier(.3,0,.8,.15);--e-spring:cubic-bezier(.3,1.3,.5,1);
+  --shadow:0 12px 32px -8px rgba(20,10,30,.28),0 2px 6px rgba(20,10,30,.10);
+}
+
+/* ---- the sender's own design (fixed colours: it is their mail, not ours) ---- */
+.jt{width:600px;margin:22px auto 0;background:#FFFDF8;color:#1F2A24;font-family:"Instrument Sans",sans-serif;font-size:15px;line-height:1.55;border-radius:6px 6px 0 0;overflow:hidden}
+
+.jt-top{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+
+.jt-brand{font-family:"Fraunces",serif;font-size:22px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;color:#1E4636}
+
+.jt-brand svg{width:22px;height:22px;border-radius:6px}
+
+.jt-nav{display:flex;gap:22px;font-size:13px;font-weight:600;color:#4A5A50}
+
+.jt-hero{height:236px;position:relative}
+
+.jt-hero:after{content:"";position:absolute;inset:40% 0 0 0;background:linear-gradient(transparent,rgba(24,14,8,.72))}
+
+.jt-hl{position:absolute;left:28px;bottom:22px;z-index:1;color:#fff}
+
+.jt-hl small{font-size:13px;font-weight:600;opacity:.9}
+
+.jt-hl h1{font-family:"Fraunces",serif;font-weight:500;font-size:40px;line-height:1.05;letter-spacing:-.005em;margin-top:2px;font-variation-settings:"opsz" 72}
+
+.jt-body{padding:26px 28px 28px}
+
+.jt-body p{max-width:500px}
+
+.jt-steps{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0 22px;position:relative;font-size:12.5px;font-weight:600;color:#6B776F}
+
+.jt-steps:before{content:"";position:absolute;left:8px;right:25%;top:7px;height:3px;background:#D9D3C4;border-radius:2px}
+
+.jt-steps:after{content:"";position:absolute;left:8px;width:25%;top:7px;height:3px;background:#1E4636;border-radius:2px}
+
+.jt-steps div{position:relative;z-index:1}
+
+.jt-steps i{display:block;width:17px;height:17px;border-radius:50%;background:#FFFDF8;border:3px solid #D9D3C4;margin-bottom:8px}
+
+.jt-steps .d i{background:#1E4636;border-color:#1E4636}
+.jt-steps .c i{border-color:#1E4636;box-shadow:0 0 0 4px #D5E3D6}
+
+.jt-steps .d,.jt-steps .c{color:#1F2A24}
+.jt-steps span{display:block;font-weight:500;color:#6B776F}
+
+.jt-cta{display:flex;align-items:center;gap:20px}
+
+.jt-btn{background:#1E4636;color:#FFFDF8;font-weight:650;font-size:15px;height:48px;padding:0 26px;border-radius:24px;display:inline-flex;align-items:center}
+
+.jt-link{font-weight:600;color:#1E4636;text-decoration:underline;text-underline-offset:3px}
+
+.jt-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;margin-top:30px;padding-top:26px;border-top:1px solid #E6E0D2}
+
+.jt h3{font-family:"Fraunces",serif;font-size:19px;font-weight:600;margin-bottom:12px;letter-spacing:-.01em}
+
+.jt-item{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:14px}
+
+.jt-item .p{width:52px;height:52px;border-radius:8px;overflow:hidden;flex:none}
+
+.jt-item b{display:block;font-weight:650}
+.jt-item span{color:#6B776F;font-size:13px}
+.jt-item em{margin-left:auto;font-style:normal;font-weight:600}
+
+.jt-sum{background:#F3EEE2;border-radius:12px;padding:16px 18px;font-size:14px;align-self:start}
+
+.jt-sum table{width:100%;border-collapse:collapse;margin-top:12px;border-top:1px solid #DDD5C3}
+
+.jt-sum td{padding:5px 0 0}
+.jt-sum td:last-child{text-align:right}
+.jt-sum tr:last-child td{font-weight:700;font-size:15px;padding-top:8px}
+
+.jt-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+.jt-3 .p{aspect-ratio:1;border-radius:10px;overflow:hidden;margin-bottom:8px}
+
+.jt-3 b{display:block;font-size:14px}
+.jt-3 span{font-size:13px;color:#6B776F}
+
+.jt.m{width:auto;margin:0;border-radius:0}
+
+.jt.m .jt-top{padding:0 18px;height:54px}
+.jt.m .jt-nav{display:none}
+
+.jt.m .jt-hero{height:214px}
+.jt.m .jt-hl{left:18px;bottom:16px}
+.jt.m .jt-hl h1{font-size:32px}
+
+.jt.m .jt-body{padding:20px 18px}
+.jt.m .jt-cols{grid-template-columns:1fr;gap:18px}
+
+.jt.m .jt-cta{flex-direction:column;align-items:stretch;gap:12px;text-align:center}
+.jt.m .jt-btn{justify-content:center}
+
+.jt.m .jt-steps{font-size:11.5px;line-height:1.25}
+.jt.m .jt-steps div{padding-right:8px}
+.jt.m .jt-steps span{display:none}
+
+.mini-m .fr .jt.m .jt-hero{height:150px}
+.mini-m .fr .jt.m .jt-hl h1{font-size:25px}
+.mini-m .fr .jt.m .jt-top{height:44px}
+.mini-m .fr .jt-brand{font-size:18px}
+
+.mini-m .fr .jt.m .jt-body{padding:14px 18px;font-size:13.5px}</style></head><body><div class="jt">
+<div class="jt-top"><span class="jt-brand"><svg class="" viewBox="0 0 80 80" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="80" height="80" fill="#1E4636"/><path d="M40 62V30" stroke="#F1EDE4" stroke-width="3.5" stroke-linecap="round"/><path d="M40 44c-12 0-17-7-17-16 11 0 17 6 17 16zM40 36c0-10 6-16 16-16 0 10-6 16-16 16z" fill="#F1EDE4"/></svg>Juniper Table</span><span class="jt-nav"><a>Shop</a><a>Journal</a><a>Your account</a></span></div>
+<div class="jt-hero"><svg class="pic" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<linearGradient id="g62" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#F3E3CB"/><stop offset=".55" stop-color="#D9BE9C"/><stop offset="1" stop-color="#A98A69"/></linearGradient>
+<linearGradient id="g63" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7A5236"/><stop offset="1" stop-color="#3E2819"/></linearGradient>
+<radialGradient id="g64" cx=".18" cy=".2" r=".8"><stop stop-color="#FFF6DD" stop-opacity=".85"/><stop offset=".5" stop-color="#FFF6DD" stop-opacity=".12"/><stop offset="1" stop-color="#2A1A10" stop-opacity=".45"/></radialGradient>
+<linearGradient id="g65" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#F7F1E6"/><stop offset=".6" stop-color="#D8CDBB"/><stop offset="1" stop-color="#9C8F7C"/></linearGradient>
+<linearGradient id="g66" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#5E8C7B"/><stop offset=".6" stop-color="#2F5D50"/><stop offset="1" stop-color="#173B32"/></linearGradient>
+<linearGradient id="g67" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#E9A27C"/><stop offset=".6" stop-color="#C46A45"/><stop offset="1" stop-color="#7E3B22"/></linearGradient>
+<filter id="g68"><feGaussianBlur stdDeviation="7"/></filter><filter id="g69"><feGaussianBlur stdDeviation=".7"/></filter></defs>
+<rect width="600" height="300" fill="url(#g62)"/>
+<g opacity=".5" filter="url(#g68)"><path d="M-20 10 L210 -10 330 190 90 215z" fill="#FFF4D6"/><path d="M60 0l14 0 150 205-14 0zM150-5l12 0 150 200-12 0z" fill="#B99A78"/></g>
+<rect y="186" width="600" height="114" fill="url(#g63)"/>
+<path d="M0 186h600v5H0z" fill="#9A6B48" opacity=".7"/>
+<g stroke="#2E1C11" stroke-opacity=".25" stroke-width="1"><path d="M0 214h600M0 246h600M0 276h600"/></g>
+<g filter="url(#g68)" fill="#1C0F08" opacity=".55"><ellipse cx="205" cy="232" rx="95" ry="10"/><ellipse cx="392" cy="228" rx="70" ry="9"/><ellipse cx="520" cy="226" rx="46" ry="7"/><ellipse cx="90" cy="236" rx="40" ry="6"/></g>
+<g filter="url(#g69)">
+<path d="M330 44c18-4 28 8 22 26 14-10 30-2 28 14M352 70c-2 30 6 60 14 84M330 44c-16 6-20 22-10 34M380 84c8 10 6 24-6 32M338 96c-14 2-22 14-16 28" fill="none" stroke="#3D5A3A" stroke-width="3" stroke-linecap="round"/>
+<g fill="#55794A"><ellipse cx="322" cy="40" rx="15" ry="7" transform="rotate(-28 322 40)"/><ellipse cx="356" cy="52" rx="15" ry="7" transform="rotate(40 356 52)"/><ellipse cx="386" cy="76" rx="15" ry="7" transform="rotate(62 386 76)"/><ellipse cx="316" cy="74" rx="14" ry="6" transform="rotate(-70 316 74)"/><ellipse cx="380" cy="112" rx="13" ry="6" transform="rotate(120 380 112)"/><ellipse cx="318" cy="118" rx="13" ry="6" transform="rotate(-110 318 118)"/></g>
+<path d="M340 150h52l-6 66c-1 10-39 10-40 0z" fill="url(#g66)"/><ellipse cx="366" cy="150" rx="26" ry="6" fill="#173B32"/>
+<path d="M110 196h190c0 26-36 34-95 34s-95-8-95-34z" fill="url(#g65)"/><ellipse cx="205" cy="196" rx="95" ry="12" fill="#EFE6D6"/><ellipse cx="205" cy="197" rx="84" ry="9" fill="#B9AB95"/>
+<path d="M128 170h154c0 22-30 28-77 28s-77-6-77-28z" fill="url(#g67)"/><ellipse cx="205" cy="170" rx="77" ry="10" fill="#E9A27C"/><ellipse cx="205" cy="171" rx="67" ry="7.5" fill="#8E4628"/>
+<path d="M480 176h78v30c0 16-12 22-39 22s-39-6-39-22z" fill="url(#g65)"/><ellipse cx="519" cy="176" rx="39" ry="7" fill="#F4ECDD"/><ellipse cx="519" cy="177" rx="33" ry="5" fill="#5A3A22"/>
+<path d="M557 186c18-2 20 24 0 24" fill="none" stroke="#CFC3B0" stroke-width="6" stroke-linecap="round"/>
+<path d="M40 232c14-10 60-14 96-8l-10 12c-30-4-60-2-80 6z" fill="#E7DFD0"/><path d="M56 231l64-4M60 236l56-3" stroke="#A7B8A0" stroke-width="2"/>
+</g>
+<rect width="600" height="300" fill="url(#g64)"/><filter id="n70" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="71"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="600" height="300" filter="url(#n70)" opacity="0.3" style="mix-blend-mode:overlay"/></svg><div class="jt-hl"><small>Order 2041</small><h1>It’s on its way, Alex.</h1></div></div>
+<div class="jt-body"><p>Three pieces left our workshop this morning, wrapped in paper and packed by hand. They should reach you on <b>Monday 4 January</b>.</p>
+<div class="jt-steps"><div class="d"><i></i>Packed<span>Today, 07:10</span></div><div class="c"><i></i>On its way<span>Left at 09:30</span></div><div><i></i>Out for delivery</div><div><i></i>Delivered</div></div>
+<div class="jt-cta"><a class="jt-btn">Track your parcel</a><a class="jt-link">Change the delivery day</a></div>
+<div class="jt-cols"><div><h3>In this parcel</h3><div class="jt-item"><div class="p"><svg class="pic" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g72" x2="1" y2="1"><stop stop-color="#EFE3D2"/><stop offset="1" stop-color="#CDB89C"/></linearGradient><filter id="g73"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="120" height="120" fill="url(#g72)"/><ellipse cx="66" cy="92" rx="38" ry="6" fill="#3A2416" opacity=".35" filter="url(#g73)"/><path d="M24 56h72c0 26-14 34-36 34s-36-8-36-34z" fill="#C46A45"/><ellipse cx="60" cy="56" rx="36" ry="8" fill="#E9A27C"/><ellipse cx="60" cy="57" rx="30" ry="5.5" fill="#8E4628"/><path d="M30 62c2 14 8 22 20 26" stroke="#F3C3A6" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/><filter id="n74" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="75"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#n74)" opacity="0.25" style="mix-blend-mode:overlay"/></svg></div><div><b>Serving bowl</b><span>Clay red, 24 cm</span></div><em>$38.00</em></div><div class="jt-item"><div class="p"><svg class="pic" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g76" x2="1" y2="1"><stop stop-color="#E9DFD3"/><stop offset="1" stop-color="#C2AE98"/></linearGradient><filter id="g77"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="120" height="120" fill="url(#g76)"/><ellipse cx="66" cy="92" rx="38" ry="6" fill="#3A2416" opacity=".35" filter="url(#g77)"/><path d="M34 48h44v26c0 12-8 16-22 16s-22-4-22-16z" fill="#F4ECDD"/><ellipse cx="56" cy="48" rx="22" ry="5" fill="#fff"/><ellipse cx="56" cy="49" rx="18" ry="3.5" fill="#5A3A22"/><path d="M78 56c14-2 14 20 0 20" fill="none" stroke="#E2D7C4" stroke-width="5" stroke-linecap="round"/><filter id="n78" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="79"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#n78)" opacity="0.25" style="mix-blend-mode:overlay"/></svg></div><div><b>Stoneware cup</b><span>Oat, set of two</span></div><em>$26.00</em></div><div class="jt-item"><div class="p"><svg class="pic" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g80" x2="1" y2="1"><stop stop-color="#DCE5DD"/><stop offset="1" stop-color="#A9BBAE"/></linearGradient><filter id="g81"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="120" height="120" fill="url(#g80)"/><ellipse cx="66" cy="92" rx="38" ry="6" fill="#3A2416" opacity=".35" filter="url(#g81)"/><path d="M36 50h48l-6 38c-1 6-35 6-36 0z" fill="#2F5D50"/><ellipse cx="60" cy="50" rx="24" ry="5" fill="#173B32"/><path d="M60 50c-2-14-12-20-22-20 0 10 8 18 22 20zM60 48c2-16 10-24 22-24 0 12-8 22-22 24z" fill="#55794A"/><filter id="n82" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="83"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#n82)" opacity="0.25" style="mix-blend-mode:overlay"/></svg></div><div><b>Herb pot</b><span>Forest green</span></div><em>$22.00</em></div></div>
+<div class="jt-sum"><h3>Delivering to</h3>Alex Morgan<br>12 Garden Row, Flat 3<br>Northfield<table><tr><td>Items</td><td>$86.00</td></tr><tr><td>Delivery</td><td>$4.50</td></tr><tr><td>Paid</td><td>$90.50</td></tr></table></div></div>
+<h3 style="margin-top:28px">Goes well with</h3><div class="jt-3"><div><div class="p"><svg class="pic" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g84" x2="1" y2="1"><stop stop-color="#F1E4D8"/><stop offset="1" stop-color="#D4B9A2"/></linearGradient><filter id="g85"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="120" height="120" fill="url(#g84)"/><ellipse cx="66" cy="92" rx="38" ry="6" fill="#3A2416" opacity=".35" filter="url(#g85)"/><path d="M44 36h30l6 46c1 10-43 10-42 0z" fill="#F7F1E6"/><ellipse cx="59" cy="36" rx="15" ry="4" fill="#D8CDBB"/><path d="M76 46c16 0 16 26 2 28" fill="none" stroke="#E7DFD0" stroke-width="5" stroke-linecap="round"/><path d="M44 36l-6-5" stroke="#F7F1E6" stroke-width="5" stroke-linecap="round"/><filter id="n86" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="87"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#n86)" opacity="0.25" style="mix-blend-mode:overlay"/></svg></div><b>Milk jug</b><span>$24.00</span></div><div><div class="p"><svg class="pic" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g88" x2="1" y2="1"><stop stop-color="#E3E6EA"/><stop offset="1" stop-color="#B4BBC4"/></linearGradient><filter id="g89"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="120" height="120" fill="url(#g88)"/><ellipse cx="66" cy="92" rx="38" ry="6" fill="#3A2416" opacity=".35" filter="url(#g89)"/><rect x="26" y="34" width="62" height="54" rx="8" fill="#B5814F" transform="rotate(-8 60 60)"/><rect x="50" y="22" width="12" height="20" rx="5" fill="#B5814F" transform="rotate(-8 60 60)"/><circle cx="52" cy="60" r="9" fill="#E9534A"/><circle cx="70" cy="66" r="7" fill="#F0C24B"/><filter id="n90" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="91"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#n90)" opacity="0.25" style="mix-blend-mode:overlay"/></svg></div><b>Oak board</b><span>$32.00</span></div><div><div class="p"><svg class="pic" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g92" x2="1" y2="1"><stop stop-color="#DDE3D6"/><stop offset="1" stop-color="#B1BCA3"/></linearGradient><filter id="g93"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="120" height="120" fill="url(#g92)"/><ellipse cx="66" cy="92" rx="38" ry="6" fill="#3A2416" opacity=".35" filter="url(#g93)"/><path d="M26 44l62-8 8 44-64 10z" fill="#F2EEE4"/><path d="M30 52l60-8M32 62l60-8M34 72l60-8" stroke="#8FA58A" stroke-width="3"/><filter id="n94" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="95"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#n94)" opacity="0.25" style="mix-blend-mode:overlay"/></svg></div><b>Linen cloths</b><span>$18.00</span></div></div>
+</div></div></body></html>

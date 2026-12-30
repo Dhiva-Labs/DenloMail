@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Denlo Mail
+Comment=Read and write your mail
+Exec=light-mail
+Icon=lightmail
+Terminal=false
+Categories=Network;Email;
+Keywords=mail;email;inbox;
+StartupWMClass=lightmail

@@ -1,0 +1,15 @@
+[package]
+name = "lightmail-pen"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Writing with formatting: the text, the cursor and what a mail is made of"
+
+[dependencies]
+parley = { version = "0.14", default-features = false, features = ["std"] }
+html5gum = "0.9.2"
+unicode-segmentation = "1.13"
+
+[dev-dependencies]
+# Tests lay text out with whatever fonts the machine has.
+parley = { version = "0.14", default-features = false, features = ["std", "system"] }
