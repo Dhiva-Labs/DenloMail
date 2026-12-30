@@ -197,6 +197,13 @@ pub struct Layer {
     pub things: Vec<Thing>,
 }
 
+impl Layer {
+    /// Whether nothing below it can be seen.
+    fn hides(&self) -> bool {
+        self.back[3] == 255 && self.alpha >= 1.0
+    }
+}
+
 pub struct Thing {
     /// Where it is, and for a layer the window it is seen through.
     pub at: Box2,
@@ -468,18 +475,17 @@ impl Painter {
     }
 
     fn spread(&mut self, things: &[Thing], back: Ink, lie: &Lie, tiles: &mut dyn Tiles, out: &mut Vec<Quad>) {
-        let hiding: Vec<Box2> = things
-            .iter()
-            .filter(|t| matches!(&t.what, What::Layer(l) if l.back[3] == 255 && l.alpha >= 1.0))
-            .map(|t| t.seen())
-            .collect();
+        let hiding: Vec<Box2> =
+            things.iter().filter(|t| matches!(&t.what, What::Layer(l) if l.hides())).map(|t| t.seen()).collect();
         let mut run: Vec<&Thing> = Vec::new();
         let mut back = back;
+        // Only what comes later lies above, so it alone can hide something.
+        let mut later = hiding.as_slice();
         for thing in things {
             let layer = match &thing.what {
                 What::Layer(layer) => layer,
                 What::Pane { pane } => {
-                    self.tile(&run, back, lie, &hiding, tiles, out);
+                    self.tile(&run, back, lie, later, tiles, out);
                     run.clear();
                     back = [0; 4];
                     hand_over(&**pane, thing, lie, tiles, out);
@@ -490,7 +496,10 @@ impl Painter {
                     continue;
                 }
             };
-            self.tile(&run, back, lie, &hiding, tiles, out);
+            self.tile(&run, back, lie, later, tiles, out);
+            if layer.hides() {
+                later = &later[1..];
+            }
             run.clear();
             back = [0; 4];
             let mut clip = thing.seen().moved(lie.x, lie.y).and(&lie.clip);

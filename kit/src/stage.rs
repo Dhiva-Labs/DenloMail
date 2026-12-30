@@ -1774,4 +1774,47 @@ mod tests {
         }
         assert!(plain.memory.scroll_of(7).0 > 400.0);
     }
+
+    /// The list with a side bar above it that scrolls too, and shade between.
+    struct Covered(Lines);
+
+    impl App for Covered {
+        type Msg = usize;
+        type News = ();
+
+        fn view(&mut self, cx: &mut Cx<usize>) -> El<usize> {
+            let inside = column().wide().h(700.0).with(words("Side", Type::new(14.0, 400.0, [255; 4])));
+            let side =
+                column().w(200.0).tall().pad(10.0).fill([40, 30, 60, 255]).with(stack().wide().h(60.0)).with(scroll(
+                    8,
+                    [40, 30, 60, 255],
+                    inside,
+                ));
+            let shade = stack().wide().tall().fill([0, 0, 0, 120]);
+            stack().wide().tall().with(self.0.view(cx)).with(shade).with(side)
+        }
+
+        fn update(&mut self, _msg: usize, _cx: &mut Cx<usize>) {}
+
+        fn hear(&mut self, _news: (), _cx: &mut Cx<usize>) {}
+
+        fn key(&mut self, _key: &Key, _mods: Mods, _typing: bool, _cx: &mut Cx<usize>) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn what_lies_above_a_list_is_shown_on_the_chip_too() {
+        let new = || {
+            let mut stage = Stage::new(Covered(Lines(Vec::new())), Box::new(Nobody), true);
+            stage.resize(300.0, 900.0, 1.0);
+            stage
+        };
+        let (mut plain, mut chip, mut memo) = (new(), new(), Memo::default());
+        plain.frame(1.0);
+        let quads = chip.frame_on(1.0, &mut memo);
+        let shown = memo.show(&quads, 300, 900);
+        let far = shown.iter().zip(&plain.painter.pixels).map(|(a, b)| a.abs_diff(*b)).max();
+        assert!(far <= Some(2), "it differs by {far:?}");
+    }
 }
