@@ -3,6 +3,7 @@
 use denlomail_core::{Account, AuthKind, Error, Security, Server, imap_client, tls::Tls};
 use std::io::{Read, Write};
 use std::net::TcpListener;
+use std::time::Duration;
 
 /// Greets, waits for the request to encrypt, and answers it with `reply`.
 /// Returns what arrived after that.
@@ -17,7 +18,12 @@ fn talk(reply: &'static str) -> (Result<(), Error>, Vec<u8>) {
         assert_eq!(&buffer[..length], b"a1 STARTTLS\r\n");
         client.write_all(reply.as_bytes()).unwrap();
         let length = client.read(&mut buffer).unwrap_or(0);
-        buffer[..length].to_vec()
+        let next = buffer[..length].to_vec();
+        // Windows throws away what the app hasn't read yet when the connection
+        // closes with something still on its way here.
+        client.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
+        while client.read(&mut buffer).is_ok_and(|length| length > 0) {}
+        next
     });
     let server_address = Server::new("127.0.0.1", port, Security::StartTls);
     let account = Account {
