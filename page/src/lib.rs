@@ -2,6 +2,8 @@
 
 mod clean;
 mod interact;
+mod measure;
+mod mend;
 mod parse;
 #[cfg(feature = "pdf")]
 mod pdf;
@@ -22,6 +24,8 @@ use blitz_traits::shell::{ColorScheme, Viewport};
 use style::color::ColorSpace;
 
 use crate::parse::{Kind, Tree};
+
+pub use crate::measure::Measured;
 
 #[cfg(feature = "pdf")]
 pub use crate::pdf::pdf_picture;
@@ -110,8 +114,9 @@ pub struct Page {
     asked: HashSet<String>,
     shrunk: HashMap<String, Shrunk>,
     folded: Vec<NodeId>,
-    /// Emptied once the page was made narrow.
     wide: Vec<Wide>,
+    /// Whether the page was made narrow already.
+    narrowed: bool,
     base: Option<UserAgentStylesheet>,
     renderer: Option<(u16, u16, VelloCpuImageRenderer)>,
 }
@@ -174,9 +179,11 @@ fn base_css(look: &Look, designed: bool) -> String {
 }
 
 /// Rules for a page that was made for a wider window than there is.
-const NARROW: &str = "*{min-width:0!important;overflow-wrap:normal!important}\
-    :is(table,div,p,center,section,article,header,footer,main,img){max-width:100%!important}\
-    img{height:auto!important}td,th{white-space:normal!important}";
+const NARROW: &str = "*{min-width:0!important}\
+    :is(table,div,p,center,section,article,header,footer,main){max-width:100%!important}\
+    td,th{white-space:normal!important}";
+/// For when lines that must not wrap make it too wide.
+const WRAP: &str = ":is(div,span,a,p,font,b,strong,h1,h2,h3,h4,li){white-space:normal!important}";
 /// For when whole words make it far too wide after all.
 const BREAK_WORDS: &str = "*{overflow-wrap:break-word!important}";
 /// Widths below this fit everywhere.
@@ -186,8 +193,6 @@ const FITS: f32 = 170.0;
 struct Wide {
     id: NodeId,
     pixels: f32,
-    /// The same for all cells of one row.
-    row: Option<usize>,
 }
 
 /// The width in pixels that an element asks for, when that is a lot.
@@ -225,8 +230,7 @@ fn build(doc: &mut BaseDocument, tree: &Tree) -> (Vec<NodeId>, Vec<Wide>) {
                     folded.push(id);
                 }
                 if let Some(pixels) = asked_width(tree, at) {
-                    let row = matches!(tree.tag(at), Some("td" | "th")).then(|| tree.nodes[at].parent);
-                    wide.push(Wide { id, pixels, row });
+                    wide.push(Wide { id, pixels });
                 }
                 stack.extend(tree.nodes[at].children.iter().rev().map(|&c| (c, id, svg)));
             }
@@ -243,9 +247,9 @@ impl Page {
     }
 
     fn build(source: Source, look: &Look, fonts: parley::FontContext) -> Page {
-        let (mut tree, mut blocked, is_text) = match source {
-            Source::Html(html) => (parse::parse(html), 0, false),
-            Source::Text(text) => (quiet::from_text(text), 0, true),
+        let (mut tree, mut blocked, is_text, is_old) = match source {
+            Source::Html(html) => (parse::parse(html), 0, false, mend::is_old(html)),
+            Source::Text(text) => (quiet::from_text(text), 0, true, false),
         };
         let mut dark_aware = false;
         let mut designed = false;
@@ -283,6 +287,9 @@ impl Page {
         });
         let base = UserAgentStylesheet::parse(&base_css(look, designed));
         doc.add_user_agent_stylesheet(base.clone());
+        if designed && is_old {
+            doc.add_user_agent_stylesheet(UserAgentStylesheet::parse("table{text-align:initial}"));
+        }
         let (folded, wide) = build(&mut doc, &tree);
         let mut page = Page {
             doc,
@@ -298,10 +305,14 @@ impl Page {
             shrunk: HashMap::new(),
             folded,
             wide,
+            narrowed: false,
             base: Some(base),
             renderer: None,
         };
         page.layout();
+        if designed && mend::mend(&mut page.doc) {
+            page.layout();
+        }
         page.give_inline();
         page
     }
@@ -312,7 +323,10 @@ impl Page {
         let scale = self.look.scale.max(0.1);
         let size = root.final_layout().size;
         let overflow = root.scrollable_overflow();
-        let width = (overflow.x1 as f32 / scale).max(self.look.width);
+        let mut width = (overflow.x1 as f32 / scale).max(self.look.width);
+        if self.designed && width > self.look.width {
+            width = width.min(measure::right_edge(&self.doc, scale)).max(self.look.width);
+        }
         let height = (overflow.y1 as f32 / scale).max(size.height);
         self.size = (width.min(10_000.0).ceil(), height.clamp(0.0, MAX_HEIGHT).ceil());
         self.version += 1;
@@ -357,28 +371,47 @@ impl Page {
     /// Has a page that was made for a wider window use the width there is, so
     /// that its words keep their size. Says whether it changed.
     pub fn narrow(&mut self) -> bool {
-        if !self.designed || self.size.0 <= self.look.width * 1.02 || self.wide.is_empty() {
+        if !self.designed || self.size.0 <= self.look.width * 1.02 || self.narrowed {
             return false;
         }
+        self.narrowed = true;
         on_big_stack(|| {
             let wide = std::mem::take(&mut self.wide);
             self.doc.add_user_agent_stylesheet(UserAgentStylesheet::parse(NARROW));
             let most = self.look.width * 0.9;
+            let large = self.large_pictures();
+            let columns = self.named_columns();
             let mut mutator = self.doc.mutate();
             for one in wide.iter().filter(|w| w.pixels >= most) {
                 mutator.set_style_property(one.id, "width", "100%");
+                mutator.set_style_property(one.id, "box-sizing", "border-box");
+            }
+            for id in columns {
+                mutator.set_style_property(id, "width", "auto");
+            }
+            for (id, height_follows) in large {
+                mutator.set_style_property(id, "max-width", "100%");
+                if height_follows {
+                    mutator.set_style_property(id, "height", "auto");
+                }
             }
             drop(mutator);
             self.layout();
-            // Columns that don't fit beside each other go below each other.
             if self.size.0 > self.look.width * 1.02 {
+                self.doc.add_user_agent_stylesheet(UserAgentStylesheet::parse(WRAP));
+                self.layout();
+            }
+            // Columns that don't fit beside each other go below each other.
+            for _ in 0..4 {
+                let cells = if self.size.0 > self.look.width * 1.02 { self.crowded_cells() } else { Vec::new() };
+                if cells.is_empty() {
+                    break;
+                }
                 let mut mutator = self.doc.mutate();
-                for one in wide.iter().filter(|w| w.row.is_some()) {
-                    let beside: f32 = wide.iter().filter(|w| w.row == one.row).map(|w| w.pixels).sum();
-                    if beside > self.look.width {
-                        mutator.set_style_property(one.id, "display", "block");
-                        mutator.set_style_property(one.id, "width", "100%");
-                    }
+                for id in cells {
+                    mutator.set_style_property(id, "display", "block");
+                    mutator.set_style_property(id, "width", "100%");
+                    mutator.set_style_property(id, "box-sizing", "border-box");
                 }
                 drop(mutator);
                 self.layout();
@@ -391,6 +424,94 @@ impl Page {
             self.sharpen();
         });
         true
+    }
+
+    /// The cells of the innermost rows that are wider than the page and hold more
+    /// than one thing of some size.
+    fn crowded_cells(&self) -> Vec<NodeId> {
+        let width = f64::from(self.look.width);
+        let mut out = Vec::new();
+        let mut rows = Vec::new();
+        let mut stack: Vec<NodeId> = self.doc.try_root_element().map(|root| root.id).into_iter().collect();
+        while let Some(id) = stack.pop() {
+            let Some(node) = self.doc.get_node(id) else { continue };
+            stack.extend(node.children.iter().copied());
+            if node.element_data().is_some_and(|e| e.name.local == local_name!("tr")) {
+                let boxes = node.children.iter().filter_map(|c| {
+                    let cell = self.doc.get_node(*c)?.element_data()?;
+                    if !matches!(&*cell.name.local, "td" | "th") {
+                        return None;
+                    }
+                    self.doc.get_client_bounding_rect(*c).filter(|at| at.width > 0.0).map(|at| (*c, at))
+                });
+                let boxes: Vec<_> = boxes.collect();
+                let beside = boxes.windows(2).any(|two| two[1].1.x > two[0].1.x + 1.0);
+                let all: f64 = boxes.iter().map(|(_, at)| at.width).sum();
+                let large = boxes.iter().filter(|(_, at)| at.width > width * 0.27).count();
+                // A row of small pictures looks better a little smaller than one below the other.
+                let told = boxes.iter().filter(|(c, _)| measure::words_in(&self.doc, *c, 3) >= 3).count();
+                if beside && large > 1 && all > width * if told > 1 { 1.02 } else { 1.5 } {
+                    rows.push((id, boxes.into_iter().map(|(c, _)| c).collect::<Vec<_>>()));
+                }
+            }
+        }
+        for (row, cells) in &rows {
+            let holds_another = rows.iter().any(|(other, _)| {
+                let mut at = self.doc.get_node(*other).and_then(|n| n.parent);
+                while let Some(id) = at.filter(|id| id != row) {
+                    at = self.doc.get_node(id).and_then(|n| n.parent);
+                }
+                at.is_some()
+            });
+            if !holds_another {
+                out.extend(cells);
+            }
+        }
+        out
+    }
+
+    /// The `<col>`s, whose widths were meant for the whole page.
+    fn named_columns(&self) -> Vec<NodeId> {
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = self.doc.try_root_element().map(|root| root.id).into_iter().collect();
+        while let Some(id) = stack.pop() {
+            let Some(node) = self.doc.get_node(id) else { continue };
+            stack.extend(node.children.iter().copied());
+            if node.element_data().is_some_and(|e| e.name.local == local_name!("col")) {
+                out.push(id);
+            }
+        }
+        out
+    }
+
+    /// Pictures that are too wide for a narrow page, or may turn out to be, and
+    /// whether their height has to follow.
+    fn large_pictures(&self) -> Vec<(NodeId, bool)> {
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = self.doc.try_root_element().map(|root| root.id).into_iter().collect();
+        while let Some(id) = stack.pop() {
+            let Some(node) = self.doc.get_node(id) else { continue };
+            stack.extend(node.children.iter().copied());
+            let Some(element) = node.element_data().filter(|e| e.name.local == local_name!("img")) else { continue };
+            let said = |key: &str, name| {
+                let styled = element.attr(local_name!("style")).and_then(|s| clean::style_value(s, key));
+                styled.or_else(|| element.attr(name).map(str::to_string))
+            };
+            let pixels = |value: &String| value.trim().trim_end_matches("px").parse::<f32>().ok();
+            match said("width", local_name!("width")).filter(|w| !w.trim().is_empty()) {
+                // A share of the room there is fits by itself.
+                Some(width) => {
+                    if pixels(&width).is_some_and(|w| w > FITS) {
+                        out.push((id, true));
+                    }
+                }
+                None => {
+                    let height = said("height", local_name!("height")).as_ref().and_then(pixels);
+                    out.push((id, height.is_none()));
+                }
+            }
+        }
+        out
     }
 
     pub fn size(&self) -> (f32, f32) {
@@ -613,6 +734,11 @@ impl Page {
             }
             self.layout();
         }
+    }
+
+    /// How well it is laid out, in numbers.
+    pub fn measure(&self) -> Measured {
+        measure::measure(&self.doc, self.size, self.look.scale)
     }
 
     /// Tracking pictures left out.

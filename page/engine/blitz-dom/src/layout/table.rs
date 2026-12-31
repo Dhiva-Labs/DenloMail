@@ -73,6 +73,18 @@ pub struct TableCell {
     style: taffy::Style<Atom>,
 }
 
+/// Local copy: what the cells of one column ask for, over all rows.
+#[derive(Debug, Default, Clone, Copy)]
+struct Asked {
+    /// The widest length, and the largest share of the whole.
+    length: f32,
+    percent: f32,
+    /// The widest box made `display: block`. Its anonymous cell asks for nothing itself.
+    block: f32,
+    /// A cell that leaves its width open.
+    free: bool,
+}
+
 /// Tracks the current column position while walking the table's cells, so that
 /// cells are assigned the same columns Taffy's dense auto-placement will give them
 /// (skipping columns still occupied by rowspan cells from earlier rows).
@@ -84,6 +96,12 @@ struct ColumnCursor {
     num_columns: u16,
     /// For each column, the number of further rows it is occupied by a rowspan cell
     rowspans: Vec<u16>,
+    /// Local copy: a cell made `display: block` that has real cells beside it. Browsers wrap
+    /// each run of such boxes in one anonymous cell, so a single one stays where it is.
+    lone_block: Option<NodeId>,
+    /// Local copy: what the cells of each column of an automatic table ask for. Columns that
+    /// only spanning cells reach stay out of it.
+    asked: Vec<Option<Asked>>,
 }
 
 impl ColumnCursor {
@@ -347,24 +365,95 @@ pub(crate) fn build_table_context(
 
         // Percentage widths on cells apply to the cell's content box, so the
         // cell's horizontal padding and border must be added to the column width.
+        // Local copy: beside columns with a length, shares of the whole take what is left.
+        let lengths = column_sizes.iter().any(|c| c.max.into_raw().tag() == taffy::CompactLength::LENGTH_TAG);
+        let crowded = lengths && percent_columns.iter().map(|c| c.1).sum::<f32>() > 0.98;
         for (col_idx, percent, extra) in percent_columns {
             if let Some(column) = column_sizes.get_mut(col_idx as usize) {
+                if crowded {
+                    *column = style_helpers::minmax(style_helpers::length(0.0), style_helpers::fr(percent * 100.0));
+                    continue;
+                }
                 *column = percent_track(percent, extra);
             }
         }
     }
 
-    // Local copy: when every column of a table of a given width names its share, keep to the
-    // shares as browsers do, instead of dividing by content.
-    else if !style.size.width.is_auto()
-        && percent_columns.len() == column_sizes.len()
-        && percent_columns.iter().map(|c| c.1).sum::<f32>() <= 1.01
-        && (border_collapse == BorderCollapse::Collapse || border_spacing.width.px() == 0.0)
-    {
-        for &(col_idx, percent, _) in &percent_columns {
-            if let Some(column) = column_sizes.get_mut(col_idx as usize) {
-                *column = style_helpers::minmax(style_helpers::min_content(), style_helpers::percent(percent));
-            }
+    // Local copy: what the cells of all rows ask for, shared out as browsers do. Upstream looks
+    // at the first row only and never widens a column that has a length.
+    else {
+        let own = |i: usize| cursor.asked.get(i).copied().flatten();
+        let some_own = cursor.asked.iter().any(Option::is_some);
+        // A `<col>` counts like the cells below it.
+        let all: Vec<Option<Asked>> = column_sizes
+            .iter()
+            .enumerate()
+            .map(|(i, column)| {
+                let from_col = column.max.into_raw().tag() == taffy::CompactLength::LENGTH_TAG;
+                let mut asked = match own(i) {
+                    Some(asked) => asked,
+                    None if some_own && !from_col => return None,
+                    None => Asked { free: true, ..Asked::default() },
+                };
+                if from_col {
+                    asked.length = asked.length.max(column.max.into_raw().value());
+                }
+                Some(asked)
+            })
+            .collect();
+        let share: f32 = all.iter().flatten().map(|a| a.percent).sum();
+        let named = |a: &Asked| a.length > 0.0 || a.percent > 0.0;
+        let any_free = all.iter().flatten().any(|a| a.free && !named(a));
+        // Boxes that hold two neighbours apart take what nobody else does.
+        let spare: f32 = all.iter().flatten().filter(|a| !named(a) && !a.free).map(|a| a.block).sum();
+        // A single column of 100% only takes the room when what is in it would, too.
+        let several = all.iter().flatten().count() > 1
+            || cells.iter().any(|cell| holds_full_table(doc, cell.node_id, 4));
+        // A share of the whole makes the table as wide as there is room.
+        let asks_for_all = |cell: &TableCell| {
+            let own = doc.nodes[cell.node_id].primary_styles().map(|s| stylo_taffy::convert::dimension(s.get_width()));
+            own.is_none_or(|w| w.tag() != taffy::CompactLength::LENGTH_TAG) && takes_all_room(doc, cell.node_id, &mut 400)
+        };
+        if style.size.width.is_auto() && ((several && share > 0.98) || cells.iter().take(50).any(asks_for_all)) {
+            style.size.width = style_helpers::percent(1.0);
+        }
+        let given = !style.size.width.is_auto();
+        let least: Vec<f32> = (0..all.len())
+            .map(|i| {
+                let own = cells.iter().filter(|cell| usize::from(cell.column) == i).take(50);
+                // A cell with a width answers with that, however wide what is in it is.
+                own.flat_map(|cell| doc.nodes[cell.node_id].children.iter())
+                    .map(|id| least_width(doc, *id, 12))
+                    .fold(0.0, f32::max)
+            })
+            .collect();
+        for (i, column) in column_sizes.iter_mut().enumerate() {
+            let min = style_helpers::min_content();
+            *column = match all[i] {
+                None => style_helpers::minmax(min, style_helpers::length(0.0)),
+                Some(a) if a.percent > 0.0 => {
+                    if any_free {
+                        style_helpers::minmax(min, style_helpers::percent(a.percent))
+                    } else if given {
+                        style_helpers::minmax(min, style_helpers::fr(a.percent * 100.0))
+                    } else {
+                        style_helpers::minmax(min, style_helpers::auto())
+                    }
+                }
+                Some(a) if a.length > 0.0 => {
+                    let length = a.length.max(least[i]);
+                    if given && !any_free && share == 0.0 && spare == 0.0 {
+                        style_helpers::minmax(min, style_helpers::fr(length))
+                    } else {
+                        style_helpers::minmax(min, style_helpers::length(length))
+                    }
+                }
+                Some(a) if a.free => style_helpers::minmax(min, style_helpers::auto()),
+                Some(a) if given && !any_free && share == 0.0 && a.block > 0.0 => {
+                    style_helpers::minmax(style_helpers::length(a.block), style_helpers::fr(a.block))
+                }
+                Some(a) => style_helpers::minmax(min, style_helpers::length(a.block)),
+            };
         }
     }
 
@@ -546,6 +635,85 @@ fn collect_columns(
     }
 }
 
+/// About how narrow this box can get: its longest word, or what stands beside each other.
+fn least_width(doc: &BaseDocument, id: NodeId, depth: u8) -> f32 {
+    let Some(node) = doc.get_node(id) else { return 0.0 };
+    if let crate::NodeData::Text(text) = &node.data {
+        let style = node.parent.and_then(|id| doc.get_node(id)).and_then(|n| n.primary_styles());
+        let size = style.map_or(16.0, |s| s.get_font().slow_clone_font_size().used_size().px());
+        let longest = text.content.split_whitespace().map(|w| w.chars().count()).max().unwrap_or(0);
+        // An endless address may be broken, a word may not.
+        return (longest as f32 * size * 0.52).min(140.0);
+    }
+    let Some(style) = node.primary_styles() else { return 0.0 };
+    if style.clone_display().is_none() || depth == 0 {
+        return 0.0;
+    }
+    let width = stylo_taffy::convert::dimension(style.get_width());
+    let given = if width.tag() == taffy::CompactLength::LENGTH_TAG { width.value() } else { 0.0 };
+    let inside = node.children.iter().map(|id| least_width(doc, *id, depth - 1));
+    let inside =
+        if style.clone_display().inside() == DisplayInside::TableRow { inside.sum() } else { inside.fold(0.0, f32::max) };
+    given.max(inside)
+}
+
+/// Whether something inside asks for all the room there is: a row with a cell of 100% and
+/// others beside it. A width in pixels on the way there puts an end to that.
+fn takes_all_room(doc: &BaseDocument, id: NodeId, left: &mut u32) -> bool {
+    let Some(node) = doc.get_node(id) else { return false };
+    let width = |id: &NodeId| {
+        let style = doc.get_node(*id)?.primary_styles()?;
+        Some(stylo_taffy::convert::dimension(style.get_width()))
+    };
+    if node.display_style().is_some_and(|d| d.inside() == DisplayInside::TableRow) {
+        let cells = node.children.iter().filter(|c| is_real_cell(doc, **c).is_some());
+        let full = |id: &NodeId| {
+            width(id).is_some_and(|w| w.tag() == taffy::CompactLength::PERCENT_TAG && w.value() > 0.98)
+        };
+        if cells.clone().count() > 1 && cells.clone().any(full) {
+            return true;
+        }
+    }
+    node.children.iter().any(|child| {
+        if *left == 0 || width(child).is_some_and(|w| w.tag() == taffy::CompactLength::LENGTH_TAG) {
+            return false;
+        }
+        *left -= 1;
+        takes_all_room(doc, *child, left)
+    })
+}
+
+/// Whether a table that is as wide as there is room lies in this box.
+fn holds_full_table(doc: &BaseDocument, id: NodeId, depth: u8) -> bool {
+    let Some(node) = doc.get_node(id) else { return false };
+    node.children.iter().any(|child| {
+        let Some(node) = doc.get_node(*child) else { return false };
+        let full = node.display_style().is_some_and(|d| d.inside() == DisplayInside::Table)
+            && node.primary_styles().is_some_and(|s| {
+                let width = stylo_taffy::convert::dimension(s.get_width());
+                width.tag() == taffy::CompactLength::PERCENT_TAG && width.value() > 0.98
+            });
+        full || (depth > 0 && holds_full_table(doc, *child, depth - 1))
+    })
+}
+
+/// Whether a child of a row is a table cell (true) or another box that takes part in the row
+/// (false). `None` for what doesn't: text, comments, and what is hidden or out of the flow.
+fn is_real_cell(doc: &BaseDocument, id: NodeId) -> Option<bool> {
+    let node = doc.get_node(id)?;
+    let display = node.is_element().then(|| node.display_style())??;
+    if display.outside() == DisplayOutside::None
+        || node.primary_styles()?.clone_position().is_absolutely_positioned()
+    {
+        return None;
+    }
+    match display.inside() {
+        DisplayInside::TableCell => Some(true),
+        DisplayInside::Flow | DisplayInside::FlowRoot | DisplayInside::Flex | DisplayInside::Grid => Some(false),
+        _ => None,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn collect_table_cells(
     doc: &mut BaseDocument,
@@ -587,7 +755,9 @@ fn collect_table_cells(
         return;
     }
 
-    match display.inside() {
+    let inside =
+        if cursor.lone_block == Some(node_id) { DisplayInside::TableCell } else { display.inside() };
+    match inside {
         DisplayInside::TableRowGroup
         | DisplayInside::TableHeaderGroup
         | DisplayInside::TableFooterGroup
@@ -637,7 +807,16 @@ fn collect_table_cells(
             });
 
             let children = std::mem::take(&mut doc.nodes[node_id].children);
+            let boxes: Vec<(NodeId, bool)> = children
+                .iter()
+                .filter_map(|id| Some((*id, is_real_cell(doc, *id)?)))
+                .collect();
+            let mixed = boxes.iter().any(|(_, real)| *real);
             for child_id in children.iter().copied() {
+                let at = boxes.iter().position(|(id, _)| *id == child_id);
+                let block = |i: usize| boxes.get(i).is_some_and(|(_, real)| !real);
+                let lone = at.is_some_and(|i| block(i) && !block(i + 1) && (i == 0 || !block(i - 1)));
+                cursor.lone_block = (mixed && lone).then_some(child_id);
                 collect_table_cells(
                     doc,
                     child_id,
@@ -654,6 +833,7 @@ fn collect_table_cells(
                     percent_columns,
                 );
             }
+            cursor.lone_block = None;
             doc.nodes[node_id].children = children;
         }
         DisplayInside::TableCell => {
@@ -681,6 +861,34 @@ fn collect_table_cells(
             // floor on their tracks.
             if is_fixed {
                 style.min_size.width = style_helpers::length(0.0);
+            }
+
+            if !is_fixed && colspan == 1 {
+                let is_block = cursor.lone_block == Some(node_id);
+                let col = col as usize;
+                if cursor.asked.len() <= col {
+                    cursor.asked.resize(col + 1, None);
+                }
+                let padding = style.padding.resolve_or_zero(None, resolve_calc_value);
+                let border = style.border.resolve_or_zero(None, resolve_calc_value);
+                let around = match style.box_sizing {
+                    taffy::BoxSizing::ContentBox => {
+                        padding.left + padding.right + border.left + border.right
+                    }
+                    taffy::BoxSizing::BorderBox => 0.0,
+                };
+                let asked = cursor.asked[col].get_or_insert_default();
+                match style.size.width.tag() {
+                    taffy::CompactLength::LENGTH_TAG => {
+                        let width = style.size.width.value() + around;
+                        let kept = if is_block { &mut asked.block } else { &mut asked.length };
+                        *kept = kept.max(width);
+                    }
+                    taffy::CompactLength::PERCENT_TAG => {
+                        asked.percent = asked.percent.max(style.size.width.value());
+                    }
+                    _ => asked.free = true,
+                }
             }
 
             // Column widths from `<col>` elements take precedence over cell widths
@@ -777,7 +985,9 @@ fn collect_table_cells(
             let style = table_taffy_style(&node.primary_styles().unwrap(), wm);
             *row += 1;
             cursor.start_row();
-            rows.push(TableRow { node_id, group: None, height: None, is_constrained: false });
+            // What lies behind the row is the row's, not the box's own background again.
+            let behind = node.parent.unwrap_or(node_id);
+            rows.push(TableRow { node_id: behind, group: None, height: None, is_constrained: false });
             let mut style = style;
             style.grid_column = taffy::Line { start: style_helpers::line(1), end: style_helpers::line(-1) };
             style.grid_row = taffy::Line { start: style_helpers::line(*row as i16), end: style_helpers::span(1) };

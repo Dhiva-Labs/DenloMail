@@ -53,7 +53,7 @@ pub fn picture_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
 }
 
 /// The elements that lay out lines of text, in document order.
-fn text_blocks(doc: &BaseDocument) -> Vec<NodeId> {
+pub fn text_blocks(doc: &BaseDocument) -> Vec<NodeId> {
     let mut out = Vec::new();
     let Some(root) = doc.try_root_element() else { return out };
     let mut stack = vec![root.id];
