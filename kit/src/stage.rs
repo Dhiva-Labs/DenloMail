@@ -591,6 +591,8 @@ pub struct Stage<A: App> {
     grip: Option<Grip>,
     clicks: (f64, f32, f32, u32),
     told: Option<Typing>,
+    /// What was typed in and how much room there was, when that was last put in sight.
+    followed: (Option<u64>, [f32; 4], (f32, f32)),
     pub mods: Mods,
 }
 
@@ -618,6 +620,7 @@ impl<A: App> Stage<A> {
             grip: None,
             clicks: (-1.0, 0.0, 0.0, 0),
             told: None,
+            followed: (None, [0.0; 4], (0.0, 0.0)),
             mods: Mods::default(),
         }
     }
@@ -742,6 +745,14 @@ impl<A: App> Stage<A> {
             && let Some((x, y)) = self.mouse
         {
             self.hover(x, y);
+        }
+        // A phone's keyboard has come up, or something else is typed in now.
+        let follow = (self.memory.focus, self.safe, self.size);
+        if self.touch && self.followed != follow {
+            self.followed = follow;
+            if self.is_typing() {
+                self.show_focus();
+            }
         }
         self.tell_keyboard();
         drawn

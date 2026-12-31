@@ -988,7 +988,9 @@ impl<M: Clone> Build<'_, M> {
         }
         let acts = e.click.is_some() || e.touch.is_some() || e.menu.is_some() || e.blocks || e.focus;
         let is_scroll = if let Inside::Scroll { sideways } = &e.inside { Some(*sideways) } else { None };
-        if visible && (acts || e.hover.is_some() || is_scroll.is_some()) {
+        // Someone may go on typing in a field that is out of sight for a moment.
+        let typed_in = matches!(e.inside, Inside::Field(_)) && self.memory.focus == Some(id);
+        if (visible || typed_in) && (acts || e.hover.is_some() || is_scroll.is_some()) {
             let field = match &e.inside {
                 Inside::Field(field) => Some(HitField {
                     pen: field.pen.clone(),
@@ -1176,7 +1178,7 @@ impl<M: Clone> Build<'_, M> {
         let mut shift = 0.0;
         if field.look.one_line {
             shift = self.memory.keep_in_view(id, pen.caret(), own.width() as f32, focused);
-            if let Some(hit) = self.hits.last_mut().and_then(|hit| hit.field.as_mut()) {
+            if let Some(hit) = self.hits.last_mut().filter(|hit| hit.id == id).and_then(|hit| hit.field.as_mut()) {
                 hit.shift = shift / self.scale;
             }
         }

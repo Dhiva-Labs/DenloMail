@@ -960,14 +960,16 @@ impl DenloMail {
 /// The app without a window, for tests and for looking at its screens.
 pub mod seen {
     use super::*;
-    use denlomail_kit::stage::Stage;
+    use denlomail_kit::stage::{Stage, Typing};
+    use std::cell::RefCell;
+    use std::rc::Rc;
     use std::sync::Mutex;
     use std::sync::mpsc::{Receiver, channel};
     use std::time::Instant;
 
-    /// Neither clipboard nor browser.
+    /// Neither clipboard nor browser. Notes when the keyboard has to come and go.
     #[derive(Default)]
-    pub struct Nobody;
+    pub struct Nobody(Rc<RefCell<Vec<bool>>>);
 
     impl Host for Nobody {
         fn copy(&mut self, _clip: &denlomail_pen::Clip) {}
@@ -979,10 +981,19 @@ pub mod seen {
         fn browse(&mut self, _address: &str) -> bool {
             true
         }
+
+        fn keyboard(&mut self, typing: Option<&Typing>) {
+            let mut asked = self.0.borrow_mut();
+            if asked.last() != Some(&typing.is_some()) {
+                asked.push(typing.is_some());
+            }
+        }
     }
 
     pub struct Seen {
         pub stage: Stage<DenloMail>,
+        /// Each time a phone's keyboard had to come (true) or go.
+        pub keyboard: Rc<RefCell<Vec<bool>>>,
         said: Receiver<Said<News>>,
         start: Instant,
     }
@@ -998,9 +1009,10 @@ pub mod seen {
                 let _ = sender.lock().unwrap_or_else(|e| e.into_inner()).send(said);
             });
             let app = DenloMail::new(start, choices, Box::new(|| {}), touch, waker)?;
-            let mut stage = Stage::new(app, Box::new(Nobody), touch);
+            let keyboard = Rc::default();
+            let mut stage = Stage::new(app, Box::new(Nobody(Rc::clone(&keyboard))), touch);
             stage.resize(width, height, scale);
-            Ok(Seen { stage, said, start: Instant::now() })
+            Ok(Seen { stage, keyboard, said, start: Instant::now() })
         }
 
         pub fn now(&self) -> f64 {
@@ -1104,5 +1116,47 @@ mod tests {
         then(|app| app.above = None, false);
         drop(seen);
         let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// Lets the keyboard of a phone slide in and out as the app asks for it.
+    fn with_a_keyboard(seen: &mut seen::Seen, seconds: f64) {
+        let end = seen.now() + seconds;
+        while seen.now() < end {
+            let open = seen.keyboard.borrow().last() == Some(&true);
+            let (now, goal) = (seen.stage.safe[3], if open { 330.0 } else { 24.0 });
+            seen.stage.safe = [0.0, 40.0, 0.0, now + (goal - now).clamp(-60.0, 60.0)];
+            seen.stage.touch_up();
+            seen.run(0.016);
+        }
+    }
+
+    #[test]
+    fn the_keyboard_stays_while_someone_types_and_leaves_the_field_in_sight() {
+        for (number, address) in ["a@gmail.com", "a@outlook.com", "a@gmx.net", "a@yahoo.com"].into_iter().enumerate() {
+            let data = std::env::temp_dir().join(format!("denlomail-keyboard-{number}-{}", std::process::id()));
+            std::fs::create_dir_all(&data).unwrap();
+            let start = Setup {
+                data: data.clone(),
+                secrets: Box::new(MemoryStore::default()),
+                tls: Tls::system().unwrap(),
+                save: Box::new(|_, _| Ok(String::new())),
+            };
+            let mut seen = seen::Seen::new(start, true, 363.0, 800.0, 1.0).unwrap();
+            with_a_keyboard(&mut seen, 0.6);
+            assert!(seen.click("Mail address"));
+            with_a_keyboard(&mut seen, 0.5);
+            seen.typed(address);
+            assert!(seen.click("Continue"));
+            // It goes on to the name, below what has to be known first.
+            with_a_keyboard(&mut seen, 1.0);
+            let before = seen.keyboard.borrow().len();
+            with_a_keyboard(&mut seen, 1.5);
+            assert_eq!(seen.keyboard.borrow().len(), before, "{address}: {:?}", seen.keyboard.borrow());
+            assert_eq!(seen.keyboard.borrow().last(), Some(&true), "{address}");
+            let [_, top, _, bottom] = seen.stage.caret().expect("something is typed in");
+            assert!(top > 40.0 && top + bottom < 800.0 - 330.0, "{address}: the cursor is at {top}");
+            drop(seen);
+            let _ = std::fs::remove_dir_all(&data);
+        }
     }
 }
