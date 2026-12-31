@@ -302,6 +302,7 @@ mod tests {
         assert_eq!(pictures.get("c").unwrap(), Some(Some(vec![3; 100])));
         pictures.put_none("gone", -1).unwrap();
         assert_eq!(pictures.get("gone").unwrap(), None);
+        drop(pictures);
         std::fs::remove_dir_all(folder).unwrap();
     }
 

@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: rustup toolchain install $env:RUST --profile minimal; rustup default $env:RUST
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked --ignore-rust-version --profile quick
+      - run: cargo test --locked --ignore-rust-version --profile quick --no-fail-fast
       - run: cargo build --release --locked --ignore-rust-version -p denlomail-app -p denlomail -p denlomail-bridge
       - run: python packaging/licences.py
       - name: Pack for the Store
