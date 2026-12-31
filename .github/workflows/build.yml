@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+# The version that Ubuntu's builders have for the PPA, also used by the Snap.
+env:
+  RUST: 1.97.1
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -21,11 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev pkg-config appstream desktop-file-utils
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - run: rustup toolchain install $RUST --profile minimal --component clippy,rustfmt && rustup default $RUST
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked --profile quick
+      - run: cargo clippy --locked --ignore-rust-version --all-targets -- -D warnings
+      - run: cargo test --locked --ignore-rust-version --profile quick
       - run: |
           desktop-file-validate packaging/linux/denlomail.desktop
           appstreamcli validate --no-net packaging/linux/com.dhivalabs.denlomail.metainfo.xml
@@ -40,10 +44,10 @@ jobs:
       AWS_LC_SYS_PREBUILT_NASM: 1
     steps:
       - uses: actions/checkout@v7
-      - run: rustup toolchain install stable --profile minimal; rustup default stable
+      - run: rustup toolchain install $env:RUST --profile minimal; rustup default $env:RUST
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked --profile quick
-      - run: cargo build --release --locked -p denlomail-app -p denlomail -p denlomail-bridge
+      - run: cargo test --locked --ignore-rust-version --profile quick
+      - run: cargo build --release --locked --ignore-rust-version -p denlomail-app -p denlomail -p denlomail-bridge
       - run: python packaging/licences.py
       - name: Pack for the Store
         shell: powershell

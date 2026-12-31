@@ -14,10 +14,15 @@ for system in ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"):
          "-e", "normal,build", "--prefix", "none", "-f", "{p}"], cwd=folder, capture_output=True, text=True, check=True).stdout
     needed |= {tuple(line.split()[:2]) for line in tree.splitlines() if line.strip()}
 
-config = subprocess.run(["cargo", "vendor", "--quiet", "--locked", "--versioned-dirs", "vendor"],
-                        cwd=folder, stdout=subprocess.PIPE, text=True, check=True).stdout
+subprocess.run(["cargo", "vendor", "--quiet", "--locked", "--versioned-dirs", "vendor"],
+               cwd=folder, stdout=subprocess.DEVNULL, check=True)
 (folder / ".cargo").mkdir(exist_ok=True)
-(folder / ".cargo/config.toml").write_text(config)
+(folder / ".cargo/config.toml").write_text('''[source.crates-io]
+replace-with = "packed"
+
+[source.packed]
+directory = "vendor"
+''')
 
 
 def toml(value):
@@ -37,7 +42,7 @@ for crate in sorted((folder / "vendor").iterdir()):
     left_out += 1
     # What cargo compares with Cargo.lock, and nothing that names a file.
     kept = {"package": {k: v for k, v in about.items() if k in ("name", "version", "edition", "license", "repository")}}
-    kept |= {k: v for k, v in manifest.items() if k in ("features", "dependencies", "build-dependencies", "target")}
+    kept |= {k: v for k, v in manifest.items() if k in ("features", "dependencies", "dev-dependencies", "build-dependencies", "target")}
     text = "".join(f"{k} = {toml(v)}\n" for k, v in kept.items())
     package = json.loads((crate / ".cargo-checksum.json").read_text())["package"]
     shutil.rmtree(crate)
