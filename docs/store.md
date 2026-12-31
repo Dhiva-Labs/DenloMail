@@ -52,12 +52,49 @@ New mail is fetched while the app is open. It doesn't notify you while it is clo
 - **Age rating:** no violence, no gambling, no adult content. People can receive mail from anyone, so answer yes where a form asks about messages between users.
 - **For reviewers:** they need a mail account to look inside the app. Make a test account for them, and never give them a real one.
 
+## Each store
+
+Raise `version` in `Cargo.toml` for every release, `versionCode` in `android/app/build.gradle.kts`, and add an entry to `debian/changelog` and to the metainfo file in `packaging/linux`. Try each package before it goes out.
+
+### Google Play
+
+1. `packaging/android/build.sh` makes `dist/android/denlo-mail.aab`, signed with the upload key that `android/keystore.properties` names.
+2. Create the app in the Play Console: Denlo Mail, app, free. The id is `com.dhivalabs.denlomail`.
+3. Fill in the forms with the answers above, and add `store/icon-512.png`, `store/feature.png` and the pictures in `store/phone`.
+4. Upload the bundle to the internal test first, install it from there, then promote it.
+
+### Snap Store
+
+The name `denlo-mail` is reserved. GitHub builds the Snap for amd64 and arm64 with every push to `main`; the packages are under "Artifacts" of the run.
+
+```sh
+snapcraft upload --release=edge denlo-mail_<version>_amd64.snap
+```
+
+Move it on with `snapcraft release denlo-mail <revision> stable`. Icon, texts and links come from `snap/snapcraft.yaml`; the pictures in `store/computer` are added on the store's website.
+
+### PPA
+
+`packaging/linux/source.sh noble resolute stonking` makes the source packages in `dist/ppa`, with every crate inside, because Launchpad builds without a network. With `KEY=<GPG key>` they are signed for the upload:
+
+```sh
+dput dhiva-apps dist/ppa/denlo-mail_<version>-1~resolute1_source.changes
+```
+
+### Microsoft Store
+
+1. Reserve the name Denlo Mail in Partner Center. Under "Product identity" it has to say `Dhiva-Labs.DenloMail` and the publisher that `packaging/windows/msix/build.ps1` has; otherwise change them there.
+2. GitHub builds and tests the package with every push to `main`: `denlo-mail-msix` under "Artifacts" of the run. The Store signs it.
+3. The app needs `runFullTrust`. The reason for the form: "Denlo Mail is a desktop program with its own window. It needs full trust to run as one, to keep mail in the person's app data, to use the Windows Credential Manager and to save attachments to Downloads."
+4. Add `store/icon-300.png` and the pictures in `store/computer`.
+
 ## Before the first release
 
-- [ ] Settle the Android id. It is `com.dhivalabs.lightmail` now, and can't be changed after the first release.
-- [ ] Make a signing key for the stores and keep a copy in a safe place. Test builds use the debug key.
+- [x] Settle the Android id. It is `com.dhivalabs.denlomail`, and can't be changed after the first release.
+- [x] Make an upload key for Google Play.
+- [ ] Keep a copy of that key and its password in a second safe place.
 - [x] Choose a licence: GPL 3.0 or later.
+- [x] Build the Android app for all kinds of processors.
 - [ ] Put the website online, so that the privacy policy has its address.
-- [ ] Try the Windows version on a real Windows computer.
-- [ ] Build the Android app for all kinds of processors: `packaging/android/build.sh` without `-Pabis`.
+- [ ] Make a test mail account for the reviewers of Google Play and Microsoft.
 - [ ] Register an app with Microsoft, so that Outlook.com accounts can sign in.

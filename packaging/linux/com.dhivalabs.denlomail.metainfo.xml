@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.dhivalabs.denlomail</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Denlo Mail</name>
+  <summary>A quick, private mail app for the address you already have</summary>
+  <developer id="com.dhivalabs">
+    <name>Dhiva Labs</name>
+  </developer>
+  <description>
+    <p>Denlo Mail is a quick, free mail app. It works with the mail address you already have, and nothing is sent to us.</p>
+    <ul>
+      <li>Mails show the way the sender made them, with pictures, colours and tables</li>
+      <li>All accounts in one inbox, or one at a time with its own folders</li>
+      <li>Labels that your mail provider keeps, so other devices show them too</li>
+      <li>Seven looks, each light and dark</li>
+      <li>A proxy (SSH, SOCKS5 or HTTP) for the whole app or for one account</li>
+      <li>No advertising and no analytics; known tracking pictures are left out</li>
+    </ul>
+    <p>New mail is fetched while the app is open. It doesn't notify you while it is closed yet.</p>
+  </description>
+  <launchable type="desktop-id">denlomail.desktop</launchable>
+  <url type="homepage">https://github.com/Dhiva-Labs/DenloMail</url>
+  <url type="bugtracker">https://github.com/Dhiva-Labs/DenloMail/issues</url>
+  <url type="vcs-browser">https://github.com/Dhiva-Labs/DenloMail</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The inbox with a mail open</caption>
+      <image>https://raw.githubusercontent.com/Dhiva-Labs/DenloMail/main/store/computer/1-inbox.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Network</category>
+    <category>Email</category>
+  </categories>
+  <provides>
+    <binary>denlo-mail</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.1.0" date="2026-12-31">
+      <description><p>The first version.</p></description>
+    </release>
+  </releases>
+</component>

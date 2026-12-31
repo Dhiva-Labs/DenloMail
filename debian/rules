@@ -1,0 +1,33 @@
+#!/usr/bin/make -f
+# Builds without a network, from the crates that packaging/linux/source.sh puts
+# into the source package.
+export CARGO_HOME = $(CURDIR)/debian/cargo-home
+export PATH := /usr/lib/rust-1.97/bin:$(PATH)
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+
+programs = denlo-mail denlo-mail-cli denlo-mail-bridge
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	rm -rf target debian/cargo-home
+
+# The checksums of the crates cover files that dh_clean takes for leftovers.
+override_dh_clean:
+	dh_clean -X.orig -X.bak -X.rej
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	cargo build --release --frozen --ignore-rust-version -p denlomail-app -p denlomail -p denlomail-bridge
+
+# The tests are run before a release, some of them against a mail server.
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -Dm755 -t debian/denlo-mail/usr/bin $(addprefix target/release/,$(programs))
+	install -Dm644 -t debian/denlo-mail/usr/share/applications packaging/linux/denlomail.desktop
+	install -Dm644 -t debian/denlo-mail/usr/share/icons/hicolor/256x256/apps packaging/linux/denlomail.png
+	install -Dm644 -t debian/denlo-mail/usr/share/metainfo packaging/linux/com.dhivalabs.denlomail.metainfo.xml
+	install -Dm644 -t debian/denlo-mail/usr/share/doc/denlo-mail LICENCES.txt

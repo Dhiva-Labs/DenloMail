@@ -1,0 +1,31 @@
+Source: denlo-mail
+Section: mail
+Priority: optional
+Maintainer: Dhiva Labs <67804467+dhivadhiva@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cargo-1.97,
+               rustc-1.97,
+               pkgconf,
+               libfontconfig-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/Dhiva-Labs/DenloMail
+Vcs-Browser: https://github.com/Dhiva-Labs/DenloMail
+Vcs-Git: https://github.com/Dhiva-Labs/DenloMail.git
+Rules-Requires-Root: no
+
+Package: denlo-mail
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         libwayland-client0, libwayland-cursor0, libxkbcommon0,
+         libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxi6,
+         libxrandr2, xdg-utils
+Recommends: gnome-keyring | kwalletmanager | org.freedesktop.secrets,
+            xdg-desktop-portal
+Description: quick, private mail app for the address you already have
+ Denlo Mail reads and sends mail with any IMAP account. It keeps the mail on
+ this computer, shows designed mail the way its sender made it, and has
+ labels, search, one inbox for all accounts and seven looks.
+ .
+ A proxy (SSH, SOCKS5 or HTTP) can be set for the whole app or for one
+ account. There is no account with the makers, no advertising and no
+ analytics, and known tracking pictures are left out.

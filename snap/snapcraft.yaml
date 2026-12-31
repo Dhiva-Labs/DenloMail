@@ -1,0 +1,93 @@
+name: denlo-mail
+title: Denlo Mail
+base: core24
+adopt-info: denlo-mail
+summary: A quick, private mail app for the address you already have
+description: |
+  Denlo Mail is a quick, free mail app. It works with the mail address you
+  already have, and nothing is sent to us.
+
+  - Lists scroll smoothly, and mails open without a wait.
+  - Pictures, colours and tables show the way the sender made them.
+  - Read all accounts in one inbox, or one at a time with its own folders.
+  - Labels that your mail provider keeps, so other devices show them too.
+  - Seven looks, each light and dark.
+  - A proxy (SSH, SOCKS5 or HTTP) for the whole app or for one account.
+  - No account with us, no advertising, no analytics. Known tracking pictures
+    are left out.
+
+  New mail is fetched while the app is open. It doesn't notify you while it is
+  closed yet.
+
+  To use your SSH keys for a proxy, allow it once:
+  `sudo snap connect denlo-mail:ssh-keys`
+grade: stable
+confinement: strict
+license: GPL-3.0-or-later
+icon: packaging/linux/denlomail.png
+website: https://github.com/Dhiva-Labs/DenloMail
+source-code: https://github.com/Dhiva-Labs/DenloMail
+issues: https://github.com/Dhiva-Labs/DenloMail/issues
+compression: lzo
+
+platforms:
+  amd64:
+  arm64:
+
+environment:
+  # Mail stays in one place, instead of being copied for each new version.
+  XDG_DATA_HOME: $SNAP_USER_COMMON
+  XKB_CONFIG_ROOT: $SNAP/usr/share/X11/xkb
+  XCURSOR_PATH: $SNAP/usr/share/icons
+
+apps:
+  denlo-mail:
+    command: bin/start
+    desktop: usr/share/applications/denlomail.desktop
+    common-id: com.dhivalabs.denlomail
+    # The bind is for signing in through the browser, which answers to this
+    # computer. Passwords need no plug of their own: they are kept in a file that
+    # only a key from the desktop's key store opens.
+    plugs: [network, network-bind, desktop, wayland, x11, home, ssh-keys]
+  cli:
+    command: bin/denlo-mail-cli
+    plugs: [network, network-bind, desktop, home, ssh-keys]
+  bridge:
+    command: bin/denlo-mail-bridge
+    plugs: [network, network-bind, desktop]
+
+parts:
+  denlo-mail:
+    # Built by hand: the Rust that comes with core24 is too old.
+    plugin: nil
+    source: .
+    build-snaps: [rustup]
+    build-packages: [pkg-config, libfontconfig-dev, git, python3]
+    stage-packages:
+      - libfontconfig1
+      - libwayland-client0
+      - libwayland-cursor0
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxi6
+      - libxrandr2
+      - xkb-data
+      - dmz-cursor-theme
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+    override-build: |
+      export PATH="/snap/bin:$HOME/.cargo/bin:$PATH"
+      rustup toolchain install 1.97.1 --profile minimal
+      rustup default 1.97.1
+      packaging/linux/build.sh --ignore-rust-version
+      python3 packaging/licences.py
+      install -Dm755 -t "$CRAFT_PART_INSTALL/bin" dist/linux/denlo-mail dist/linux/denlo-mail-cli dist/linux/denlo-mail-bridge packaging/snap/start
+      install -Dm644 -t "$CRAFT_PART_INSTALL/usr/share/applications" packaging/linux/denlomail.desktop
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/256x256/apps/denlomail.png|' "$CRAFT_PART_INSTALL/usr/share/applications/denlomail.desktop"
+      install -Dm644 -t "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/256x256/apps" packaging/linux/denlomail.png
+      install -Dm644 -t "$CRAFT_PART_INSTALL/usr/share/metainfo" packaging/linux/com.dhivalabs.denlomail.metainfo.xml
+      install -Dm644 -t "$CRAFT_PART_INSTALL/usr/share/doc/denlo-mail" LICENSE dist/LICENCES.txt

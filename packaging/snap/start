@@ -1,0 +1,7 @@
+#!/bin/sh
+# The window system's socket lies one folder above the Snap's own.
+case "$WAYLAND_DISPLAY" in
+    "" | /*) ;;
+    *) export WAYLAND_DISPLAY="${XDG_RUNTIME_DIR%/*}/$WAYLAND_DISPLAY" ;;
+esac
+exec "$SNAP/bin/denlo-mail" "$@"

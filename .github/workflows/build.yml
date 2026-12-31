@@ -1,0 +1,160 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Tests on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev pkg-config appstream desktop-file-utils
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --profile quick
+      - run: |
+          desktop-file-validate packaging/linux/denlomail.desktop
+          appstreamcli validate --no-net packaging/linux/com.dhivalabs.denlomail.metainfo.xml
+
+  windows:
+    name: Tests and Store package on Windows
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      # Nothing but Windows itself may be needed to run the app.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      AWS_LC_SYS_PREBUILT_NASM: 1
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal; rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --profile quick
+      - run: cargo build --release --locked -p denlomail-app -p denlomail -p denlomail-bridge
+      - run: python packaging/licences.py
+      - name: Pack for the Store
+        shell: powershell
+        run: packaging\windows\msix\build.ps1 -Program target\release\denlo-mail.exe -Out dist\store\denlo-mail-x64.msix
+      - name: Install a test copy and start it
+        shell: powershell
+        run: packaging\windows\msix\test.ps1 -Program target\release\denlo-mail.exe -Picture dist\pictures\windows.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: denlo-mail-msix
+          path: dist/store/
+      - name: Gather the programs
+        run: |
+          New-Item -ItemType Directory "dist/windows/Denlo Mail" | Out-Null
+          Copy-Item target/release/denlo-mail.exe, target/release/denlo-mail-cli.exe, target/release/denlo-mail-bridge.exe, dist/LICENCES.txt "dist/windows/Denlo Mail"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: denlo-mail-windows-x64
+          path: dist/windows/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-picture
+          path: dist/pictures/
+
+  snap:
+    name: Snap for ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: snapcore/action-build@v1
+        id: build
+      - name: Install it and start it
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb imagemagick dbus-daemon gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk
+          sudo snap install --dangerous "${{ steps.build.outputs.snap }}"
+          snap connections denlo-mail
+          # A Snap reaches only the person's own message bus, so there has to be one.
+          sudo loginctl enable-linger "$USER"
+          sleep 3
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          systemctl --user set-environment XDG_CURRENT_DESKTOP=GNOME
+          echo | gnome-keyring-daemon --unlock --replace --components=secrets > /dev/null
+          tests/start.sh pictures/snap.png denlo-mail
+          python3 tests/passwords.py denlo-mail.cli "$HOME/snap/denlo-mail/common/denlomail" file
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: snap-picture-${{ matrix.arch }}
+          path: pictures/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: denlo-mail-snap-${{ matrix.arch }}
+          path: ${{ steps.build.outputs.snap }}
+
+  deb:
+    name: APT package on Ubuntu ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { series: noble, version: "24.04" }
+          - { series: resolute, version: "26.04" }
+    container:
+      image: ubuntu:${{ matrix.version }}
+      # To take the network away while it builds, as Launchpad does.
+      options: --privileged
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 xz-utils build-essential debhelper devscripts lintian \
+            pkgconf libfontconfig-dev cargo-1.97 rustc-1.97 xvfb imagemagick fonts-dejavu-core dbus-daemon gnome-keyring desktop-file-utils
+      - uses: actions/checkout@v7
+      - name: Make the source package
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$PWD"
+          export PATH="/usr/lib/rust-1.97/bin:$PATH"
+          packaging/linux/source.sh ${{ matrix.series }}
+      - name: Build it without a network
+        shell: bash
+        run: |
+          mkdir build && cd build
+          dpkg-source -x ../dist/ppa/*.dsc denlo-mail
+          cd denlo-mail
+          unshare -n dpkg-buildpackage -b -us -uc
+          cd ..
+          lintian --no-tag-display-limit ./*.deb || true
+          dpkg-deb -I denlo-mail_*.deb
+          dpkg-deb -c denlo-mail_*.deb
+      - name: Install it and start it
+        shell: bash
+        run: |
+          apt-get install -y ./build/denlo-mail_*.deb
+          dbus-run-session -- bash -c 'echo | gnome-keyring-daemon --unlock --components=secrets > /dev/null; tests/start.sh pictures/deb.png denlo-mail && python3 tests/passwords.py denlo-mail-cli ~/.local/share/denlomail'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: denlo-mail-deb-${{ matrix.series }}
+          path: |
+            build/*.deb
+            pictures/
