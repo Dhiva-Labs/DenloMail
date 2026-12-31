@@ -26,9 +26,9 @@ Not released yet: [what is still to do](docs/store.md#before-the-first-release).
 ## Build
 
 ```sh
-cargo build --release                      # Linux: target/release/light-mail
+packaging/linux/build.sh                   # Linux: dist/linux
 packaging/windows/build.sh                 # Windows, from Linux with MinGW-w64
-cd android && ./gradlew assembleRelease    # Android, with cargo-ndk and NDK 28
+packaging/android/build.sh                 # Android, with cargo-ndk and NDK 28
 ```
 
 `packaging/linux/install.sh` installs what is in `dist/linux` for one user, with a menu entry; `install.sh remove` takes it away and leaves the mail.

@@ -5,8 +5,13 @@
 # -Pabis=arm64-v8a builds for one kind of processor only.
 set -e
 cd "$(dirname "$0")/../../android"
+. ../packaging/paths.sh
 ./gradlew --console=plain assembleRelease "$@"
 apk=app/build/outputs/apk/release/app-release.apk
+# The library is packed as it is, so its paths can be read in the package.
+unzip -p "$apk" 'lib/*' > "${TMPDIR:-/tmp}/denlo-mail-lib"
+no_paths "${TMPDIR:-/tmp}/denlo-mail-lib"
+rm "${TMPDIR:-/tmp}/denlo-mail-lib"
 case " $* " in
     *" -Psample "*) name=light-mail-sample.apk ;;
     *) name=light-mail.apk ;;
