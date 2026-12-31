@@ -97,4 +97,4 @@ dput dhiva-apps dist/ppa/denlo-mail_<version>-1~resolute1_source.changes
 - [x] Build the Android app for all kinds of processors.
 - [ ] Put the website online, so that the privacy policy has its address.
 - [ ] Make a test mail account for the reviewers of Google Play and Microsoft.
-- [ ] Register an app with Microsoft, so that Outlook.com accounts can sign in.
+- [x] Register an app with Microsoft, so that Outlook.com accounts can sign in. It is called Denlo Mail in the Entra admin center.

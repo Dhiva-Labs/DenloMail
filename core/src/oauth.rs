@@ -15,7 +15,7 @@ use url::Url;
 
 /// The public id of Denlo Mail's registration at Microsoft. It is no secret: it
 /// only says which app asks. Someone who builds the app can set another one.
-pub const REGISTERED: &str = "";
+pub const REGISTERED: &str = "0b25f1eb-9feb-46de-83d7-f20847c279db";
 
 #[derive(Debug, Clone)]
 pub struct App {
