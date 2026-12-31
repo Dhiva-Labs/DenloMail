@@ -1,14 +1,14 @@
 //! Against a real mail server (GreenMail). Run with
-//! LIGHTMAIL_GREENMAIL=/path/to/greenmail-standalone.jar cargo test -- --include-ignored
+//! DENLOMAIL_GREENMAIL=/path/to/greenmail-standalone.jar cargo test -- --include-ignored
 
-use lightmail_core::imap_client::{self, Credential, Role, Session};
-use lightmail_core::pictures::Pictures;
-use lightmail_core::proxy::{Proxy, Via, Way};
-use lightmail_core::secrets::{MemoryStore, SecretStore};
-use lightmail_core::send::{Draft, File, Inline};
-use lightmail_core::store::{List, Only, Store, Viewer};
-use lightmail_core::tls::Tls;
-use lightmail_core::{Account, AuthKind, Error, Mail, Result, Security, SentCopy, Server};
+use denlomail_core::imap_client::{self, Credential, Role, Session};
+use denlomail_core::pictures::Pictures;
+use denlomail_core::proxy::{Proxy, Via, Way};
+use denlomail_core::secrets::{MemoryStore, SecretStore};
+use denlomail_core::send::{Draft, File, Inline};
+use denlomail_core::store::{List, Only, Store, Viewer};
+use denlomail_core::tls::Tls;
+use denlomail_core::{Account, AuthKind, Error, Mail, Result, Security, SentCopy, Server};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -56,8 +56,8 @@ fn certificates(folder: &Path) {
 
 impl TestServer {
     fn start() -> Self {
-        let jar = std::env::var("LIGHTMAIL_GREENMAIL").expect("LIGHTMAIL_GREENMAIL names the GreenMail jar");
-        let folder = std::env::temp_dir().join(format!("lightmail-test-{}", std::process::id()));
+        let jar = std::env::var("DENLOMAIL_GREENMAIL").expect("DENLOMAIL_GREENMAIL names the GreenMail jar");
+        let folder = std::env::temp_dir().join(format!("denlomail-test-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         certificates(&folder);
         let [imaps, smtps] = std::array::from_fn(|_| free_port());
@@ -495,7 +495,7 @@ fn a_large_mail_is_fetched_whole_when_opened() {
 #[ignore = "needs GreenMail"]
 fn pictures_of_a_mail_are_made_while_syncing_or_when_asked() {
     let (mut mail, account) = device("cid", &[]);
-    let folder = std::env::temp_dir().join(format!("lightmail-test-pictures-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("denlomail-test-pictures-{}", std::process::id()));
     let mut other = other_app(&account);
     other.append("INBOX", &pictured(0)).finish().unwrap();
     // Without a place for pictures, none are made.
@@ -668,9 +668,9 @@ fn a_server_with_ssh_is_a_proxy_too() {
 #[test]
 #[ignore = "needs GreenMail and sshd"]
 fn openssh_lets_a_key_in() {
-    let Some(home) = std::env::var_os("LIGHTMAIL_SSH_HOME").map(PathBuf::from) else {
+    let Some(home) = std::env::var_os("DENLOMAIL_SSH_HOME").map(PathBuf::from) else {
         // Run again with another home folder, so no real key is ever used.
-        let home = std::env::temp_dir().join(format!("lightmail-ssh-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("denlomail-ssh-{}", std::process::id()));
         std::fs::create_dir_all(home.join(".ssh")).unwrap();
         let port = free_port();
         for key in ["host", ".ssh/id_ed25519"] {
@@ -692,8 +692,8 @@ fn openssh_lets_a_key_in() {
             .unwrap();
         let again = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "openssh_lets_a_key_in", "--include-ignored"])
-            .envs([("LIGHTMAIL_SSH_HOME", home.as_os_str()), ("HOME", home.as_os_str())])
-            .env("LIGHTMAIL_SSH_PORT", port.to_string())
+            .envs([("DENLOMAIL_SSH_HOME", home.as_os_str()), ("HOME", home.as_os_str())])
+            .env("DENLOMAIL_SSH_PORT", port.to_string())
             .env_remove("SSH_AUTH_SOCK")
             .output()
             .unwrap();
@@ -705,7 +705,7 @@ fn openssh_lets_a_key_in() {
     let mut proxy = Proxy {
         via: Via::Ssh,
         host: "127.0.0.1".into(),
-        port: std::env::var("LIGHTMAIL_SSH_PORT").unwrap().parse().unwrap(),
+        port: std::env::var("DENLOMAIL_SSH_PORT").unwrap().parse().unwrap(),
         username: String::from_utf8(user).unwrap().trim().into(),
         password: String::new(),
         known_key: None,

@@ -1093,7 +1093,7 @@ mod tests {
 
     #[test]
     fn an_account_that_was_removed_leaves_nothing_in_the_file() {
-        let folder = std::env::temp_dir().join(format!("lightmail-gone-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("denlomail-gone-{}", std::process::id()));
         let mut store = Store::open(&folder.join("mail.db")).unwrap();
         let there = |word: &str| {
             let files = ["mail.db", "mail.db-wal"].map(|name| std::fs::read(folder.join(name)).unwrap_or_default());
@@ -1419,7 +1419,7 @@ mod tests {
 
     #[test]
     fn older_files_are_brought_up_to_date() {
-        let path = std::env::temp_dir().join(format!("lightmail-old-{}.db", std::process::id()));
+        let path = std::env::temp_dir().join(format!("denlomail-old-{}.db", std::process::id()));
         for version in [1, 2] {
             let _ = std::fs::remove_file(&path);
             let old = Connection::open(&path).unwrap();
@@ -1480,7 +1480,7 @@ mod tests {
     #[test]
     fn only_this_user_can_read_the_file() {
         use std::os::unix::fs::PermissionsExt;
-        let folder = std::env::temp_dir().join(format!("lightmail-store-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("denlomail-store-{}", std::process::id()));
         let path = folder.join("mail.db");
         let store = Store::open(&path).unwrap();
         store.set_setting("a", "b").unwrap();

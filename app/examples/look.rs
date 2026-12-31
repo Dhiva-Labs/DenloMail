@@ -4,10 +4,10 @@
 //!
 //!     look <data> <wide|phone> <out> [what to do ...]
 
-use lightmail_app::seen::Seen;
-use lightmail_core::secrets::MemoryStore;
-use lightmail_core::tls::Tls;
-use lightmail_engine::Setup;
+use denlomail_app::seen::Seen;
+use denlomail_core::secrets::MemoryStore;
+use denlomail_core::tls::Tls;
+use denlomail_engine::Setup;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
@@ -140,7 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// What the frames are drawn for: on a phone its graphics chip, as in the app.
 #[cfg(target_os = "android")]
-struct Screen(Option<(lightmail_kit::shell::chip::Unseen, (f32, f32, f32))>);
+struct Screen(Option<(denlomail_kit::shell::chip::Unseen, (f32, f32, f32))>);
 
 #[cfg(target_os = "android")]
 impl Screen {
@@ -153,7 +153,7 @@ impl Screen {
         if self.0.as_ref().is_none_or(|(_, of)| *of != size) {
             let (w, h) = ((size.0 * size.2).round() as i32, (size.1 * size.2).round() as i32);
             self.0 =
-                lightmail_kit::shell::chip::Unseen::new(w, h).map_err(|e| eprintln!("{e}")).ok().map(|c| (c, size));
+                denlomail_kit::shell::chip::Unseen::new(w, h).map_err(|e| eprintln!("{e}")).ok().map(|c| (c, size));
         }
         match &mut self.0 {
             Some((chip, _)) => chip.frame(&mut seen.stage, now),

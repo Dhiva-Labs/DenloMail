@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs one compiled test program with a key store of its own:
-tests/keystore.py target/debug/deps/lightmail_core-..."""
+tests/keystore.py target/debug/deps/denlomail_core-..."""
 import subprocess, sys, time
 
 from session import key_store, own_session

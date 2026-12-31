@@ -2,12 +2,12 @@
 //! drawing on a phone. Only built with the `sample` feature.
 
 use crate::{Phone, Problem};
-use lightmail_kit::node::{El, Field, FieldLook, column, field, row, scroll, words};
-use lightmail_kit::shell::{self, Said, Setup, Waker};
-use lightmail_kit::stage::{App, Cx, Key, Keyboard, Mods};
-use lightmail_kit::text::{Type, key_of};
-use lightmail_kit::{Ink, ink};
-use lightmail_pen::{Look, Pen};
+use denlomail_kit::node::{El, Field, FieldLook, column, field, row, scroll, words};
+use denlomail_kit::shell::{self, Said, Setup, Waker};
+use denlomail_kit::stage::{App, Cx, Key, Keyboard, Mods};
+use denlomail_kit::text::{Type, key_of};
+use denlomail_kit::{Ink, ink};
+use denlomail_pen::{Look, Pen};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -52,7 +52,7 @@ pub(crate) fn start(app: AndroidApp) -> Result<(), Problem> {
     let sample = |pen: Pen| Rc::new(RefCell::new(pen));
     let setup = Setup {
         title: "Sample".into(),
-        id: "lightmail".into(),
+        id: "denlomail".into(),
         size: (400.0, 800.0),
         least: (300.0, 400.0),
         touch: true,
@@ -103,7 +103,7 @@ impl Sample {
         let id = key_of(name);
         cx.memory.set_keyboard(id, kind);
         let words = Look {
-            family: lightmail_kit::text::FAMILY.into(),
+            family: denlomail_kit::text::FAMILY.into(),
             size: 16.0,
             line_height: 1.5,
             weight: 400.0,

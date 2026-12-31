@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins { id("com.android.application") }
 
 // Which processors to build for: -Pabis=x86_64 is quicker for the emulator.
@@ -7,12 +9,12 @@ val ndk = "28.2.13676358"
 val sample = hasProperty("sample")
 
 android {
-    namespace = "com.dhivalabs.lightmail"
+    namespace = "com.dhivalabs.denlomail"
     compileSdk = 36
     ndkVersion = ndk
 
     defaultConfig {
-        applicationId = "com.dhivalabs.lightmail"
+        applicationId = "com.dhivalabs.denlomail"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -21,12 +23,23 @@ android {
         // Its own name, so it never takes the place of the app.
         if (sample) applicationIdSuffix = ".sample"
     }
+    // android/keystore.properties names the upload key and stays out of git:
+    // storeFile, keyAlias and passwordFile. Without it a build gets the test key,
+    // which installs on any phone but isn't taken by Google Play.
+    val upload = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+        val named = Properties().apply { file.inputStream().use { load(it) } }
+        signingConfigs.create("upload") {
+            storeFile = file(named.getProperty("storeFile"))
+            storePassword = file(named.getProperty("passwordFile")).readText().trim()
+            keyAlias = named.getProperty("keyAlias")
+            keyPassword = storePassword
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // The test key, until there is a real one for the store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = upload ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -43,6 +56,9 @@ dependencies { implementation("org.rustls:rustls-platform-verifier:0.2.0") }
 
 val rust = tasks.register<Exec>("rust") {
     description = "Builds the Rust half of the app with cargo-ndk"
+    // Nothing of an earlier build may get into the package.
+    val out = layout.buildDirectory.dir("rust").get().asFile
+    doFirst { out.deleteRecursively() }
     workingDir = rootDir.resolve("..")
     val sdk = androidComponents.sdkComponents.sdkDirectory.get().asFile
     environment("ANDROID_HOME", sdk)
@@ -50,7 +66,7 @@ val rust = tasks.register<Exec>("rust") {
     environment("ANDROID_NDK_ROOT", sdk.resolve("ndk/$ndk"))
     commandLine(
         listOf("cargo", "ndk", "--platform", "26") + abis.flatMap { listOf("-t", it) } +
-            listOf("-o", layout.buildDirectory.dir("rust").get().asFile.path, "build", "--release", "-p", "lightmail-android") +
+            listOf("-o", out.path, "build", "--release", "-p", "denlomail-android") +
             if (sample) listOf("--no-default-features", "--features", "sample") else emptyList(),
     )
 }

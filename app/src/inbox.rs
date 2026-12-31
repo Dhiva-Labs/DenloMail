@@ -7,14 +7,14 @@ use crate::present::{self, FileKind};
 use crate::shared::{Fetch, Input, Shared};
 use crate::{Above, Msg, Place};
 use chrono::Local;
-use lightmail_core::imap_client::Role;
-use lightmail_core::parse::Tag;
-use lightmail_core::store::{List, Only, Summary};
-use lightmail_engine::{Command, Event, View};
-use lightmail_kit::icons;
-use lightmail_kit::node::{El, Len, Pull, Role as Kind, column, icon, row, scroll, scroll_sideways, space, stack};
-use lightmail_kit::stage::{Curve, Cx, Keyboard};
-use lightmail_kit::text::{Side, key_of};
+use denlomail_core::imap_client::Role;
+use denlomail_core::parse::Tag;
+use denlomail_core::store::{List, Only, Summary};
+use denlomail_engine::{Command, Event, View};
+use denlomail_kit::icons;
+use denlomail_kit::node::{El, Len, Pull, Role as Kind, column, icon, row, scroll, scroll_sideways, space, stack};
+use denlomail_kit::stage::{Curve, Cx, Keyboard};
+use denlomail_kit::text::{Side, key_of};
 use std::rc::Rc;
 
 /// Lines fetched at a time while scrolling.
@@ -254,7 +254,7 @@ impl Inbox {
     }
 
     pub fn now_read(&mut self, id: i64) {
-        self.mark(&[id], |line| line.flags = line.flags.with(lightmail_core::store::Flags::SEEN, true));
+        self.mark(&[id], |line| line.flags = line.flags.with(denlomail_core::store::Flags::SEEN, true));
     }
 
     pub fn mark(&mut self, ids: &[i64], change: impl Fn(&mut Summary)) {
@@ -429,7 +429,7 @@ impl Inbox {
         } else {
             1.0
         };
-        let quiet = lightmail_kit::node::blend(look.list, look.ink2, spin);
+        let quiet = denlomail_kit::node::blend(look.list, look.ink2, spin);
         let refresh = |size: f32| {
             stack()
                 .middle()
@@ -835,7 +835,7 @@ impl Inbox {
     /// Who to name: everyone in a conversation, or whom it was sent to.
     fn who(&self, line: &Summary, to: bool, shared: &Shared) -> (String, String, String) {
         if to {
-            let people = lightmail_core::send::named(&line.recipients);
+            let people = denlomail_core::send::named(&line.recipients);
             let Some((name, address)) = people.first().cloned() else {
                 return ("No recipient yet".into(), String::new(), line.from_address.clone());
             };
@@ -915,7 +915,7 @@ impl Inbox {
                 .align(Side::Start)
                 .gap(12.0)
                 .inset(26.0, 12.0, 20.0, 22.0)
-                .with(stack().size(sizes.face, sizes.face).round(sizes.face / 2.0).fill(lightmail_kit::node::blend(
+                .with(stack().size(sizes.face, sizes.face).round(sizes.face / 2.0).fill(denlomail_kit::node::blend(
                     look.field,
                     look.list,
                     pulse * 0.6,
@@ -1035,7 +1035,7 @@ fn words_lines(line: &Summary, sizes: &Sizes, width: f32, cover: bool, cx: &mut 
     if let Some(lines) = MEASURED.with_borrow(|m| m.get(&key).copied()) {
         return lines;
     }
-    let look = lightmail_kit::text::Type::new(sizes.words, 400.0, [0, 0, 0, 255]);
+    let look = denlomail_kit::text::Type::new(sizes.words, 400.0, [0, 0, 0, 255]);
     let words = cx.fonts.words(&line.snippet.as_str().into(), &look, cx.scale, None, &[]);
     let lines = if words.width / cx.scale > room - 1.0 { 2 } else { 1 };
     MEASURED.with_borrow_mut(|m| m.insert(key, lines));

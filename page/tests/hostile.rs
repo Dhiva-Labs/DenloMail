@@ -5,7 +5,7 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::{SAMPLES, html, look, use_up};
-use lightmail_page::{Page, Source, clean};
+use denlomail_page::{Page, Source, clean};
 
 const LIMIT: Duration = Duration::from_secs(10);
 

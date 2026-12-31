@@ -2,9 +2,9 @@
 Type=Application
 Name=Denlo Mail
 Comment=Read and write your mail
-Exec=light-mail
-Icon=lightmail
+Exec=denlo-mail
+Icon=denlomail
 Terminal=false
 Categories=Network;Email;
 Keywords=mail;email;inbox;
-StartupWMClass=lightmail
+StartupWMClass=denlomail

@@ -4,7 +4,7 @@
 use crate::Ink;
 use crate::node::Pictures;
 use crate::paint::{colour, draw_picture, draw_words, round};
-use lightmail_pen::{Marker, Pen, Rect};
+use denlomail_pen::{Marker, Pen, Rect};
 use std::cell::RefCell;
 use std::rc::Rc;
 use vello_cpu::kurbo::{Affine, Circle, Rect as Area, Shape, Stroke};

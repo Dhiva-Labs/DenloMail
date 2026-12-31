@@ -7,19 +7,19 @@
 
 mod web;
 
-pub use lightmail_core::store::Conversation;
+pub use denlomail_core::store::Conversation;
 
-use lightmail_core::imap_client::Role;
-use lightmail_core::labels::Label;
-use lightmail_core::parse::{self, Attachment};
-use lightmail_core::pictures::{Key, Pictures, WEEK};
-use lightmail_core::provider::Found;
-use lightmail_core::proxy::{Proxy, Way};
-use lightmail_core::secrets::SecretStore;
-use lightmail_core::send::{Draft, File};
-use lightmail_core::store::{Access, FolderInfo, List, Only, Store, Summary, Viewer};
-use lightmail_core::tls::Tls;
-use lightmail_core::{Account, Error, LARGEST_WHOLE, Mail, Result, SendOutcome, SentCopy};
+use denlomail_core::imap_client::Role;
+use denlomail_core::labels::Label;
+use denlomail_core::parse::{self, Attachment};
+use denlomail_core::pictures::{Key, Pictures, WEEK};
+use denlomail_core::provider::Found;
+use denlomail_core::proxy::{Proxy, Way};
+use denlomail_core::secrets::SecretStore;
+use denlomail_core::send::{Draft, File};
+use denlomail_core::store::{Access, FolderInfo, List, Only, Store, Summary, Viewer};
+use denlomail_core::tls::Tls;
+use denlomail_core::{Account, Error, LARGEST_WHOLE, Mail, Result, SendOutcome, SentCopy};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
@@ -54,7 +54,7 @@ pub enum Command {
     /// Show the whole conversation of this mail.
     Open(i64),
     /// A picture by its key, for the account whose mail shows it: see
-    /// [`lightmail_core::pictures::Key`]. Answered with [`Event::Picture`].
+    /// [`denlomail_core::pictures::Key`]. Answered with [`Event::Picture`].
     Picture {
         key: String,
         account: String,
@@ -431,7 +431,7 @@ impl Worker {
 
     fn work(&mut self, command: Command) -> Result<()> {
         let tell = self.tell.clone();
-        let said = |e: lightmail_core::Error| e.to_string();
+        let said = |e: denlomail_core::Error| e.to_string();
         match command {
             // Answered by the reader or by `run`.
             Command::Show(..) | Command::Open(_) | Command::People(_) => {}
@@ -790,7 +790,7 @@ fn kind_of(name: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightmail_core::secrets::MemoryStore;
+    use denlomail_core::secrets::MemoryStore;
 
     #[test]
     fn names_from_strangers_stay_harmless() {
@@ -805,13 +805,13 @@ mod tests {
 
     #[test]
     fn shows_conversations_and_never_goes_around_a_proxy() {
-        use lightmail_core::imap_client::Folder;
-        use lightmail_core::parse::parse;
-        use lightmail_core::proxy::Via;
-        use lightmail_core::store::{Flags, Incoming};
-        use lightmail_core::{AuthKind, Security, Server};
+        use denlomail_core::imap_client::Folder;
+        use denlomail_core::parse::parse;
+        use denlomail_core::proxy::Via;
+        use denlomail_core::store::{Flags, Incoming};
+        use denlomail_core::{AuthKind, Security, Server};
 
-        let data = std::env::temp_dir().join(format!("lightmail-engine-talk-{}", std::process::id()));
+        let data = std::env::temp_dir().join(format!("denlomail-engine-talk-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&data);
         let mut store = Store::open(&data.join("mail.db")).unwrap();
         let nowhere = Server::new("127.0.0.1", 1, Security::Plain);
@@ -854,7 +854,7 @@ mod tests {
             .unwrap();
         let web = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         web.set_nonblocking(true).unwrap();
-        lightmail_core::remote::allow_loopback_for_tests();
+        denlomail_core::remote::allow_loopback_for_tests();
         let address = format!("http://127.0.0.1:{}/a.png", web.local_addr().unwrap().port());
 
         let (sender, events) = channel();
@@ -898,7 +898,7 @@ mod tests {
 
     #[test]
     fn answers_without_an_account_and_reports_failures() {
-        let data = std::env::temp_dir().join(format!("lightmail-engine-{}", std::process::id()));
+        let data = std::env::temp_dir().join(format!("denlomail-engine-{}", std::process::id()));
         let (sender, events) = channel();
         let sender = Mutex::new(sender);
         let setup = Setup {

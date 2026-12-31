@@ -1,8 +1,8 @@
 //! The four colour systems, each light and dark, and the sizes of words.
 
-use lightmail_kit::node::{El, words};
-use lightmail_kit::text::Type;
-use lightmail_kit::{Ink, ink};
+use denlomail_kit::node::{El, words};
+use denlomail_kit::text::Type;
+use denlomail_kit::{Ink, ink};
 use std::rc::Rc;
 
 /// A colour system. Each is a field for the sidebar, a lead for what can be

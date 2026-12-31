@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LightMail"
+rootProject.name = "DenloMail"
 include(":app")

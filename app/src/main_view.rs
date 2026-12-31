@@ -4,13 +4,13 @@
 use crate::look::{SHADOW, say, title};
 use crate::parts::{self, Choice, cover, face, icon_button, long_menu};
 use crate::present;
-use crate::{Above, LightMail, Msg, Place, Screen};
-use lightmail_core::imap_client::Role;
-use lightmail_kit::icons;
-use lightmail_kit::node::{El, Role as Kind, blend, column, icon, row, scroll, space, stack};
-use lightmail_kit::stage::{Curve, Cx};
-use lightmail_kit::text::{Side, key_of};
-use lightmail_kit::{Icon, thin};
+use crate::{Above, DenloMail, Msg, Place, Screen};
+use denlomail_core::imap_client::Role;
+use denlomail_kit::icons;
+use denlomail_kit::node::{El, Role as Kind, blend, column, icon, row, scroll, space, stack};
+use denlomail_kit::stage::{Curve, Cx};
+use denlomail_kit::text::{Side, key_of};
+use denlomail_kit::{Icon, thin};
 
 pub fn role_name(role: &str) -> &'static str {
     match role {
@@ -43,13 +43,13 @@ struct Entry {
     sign: Icon,
     unread: u32,
     /// The colour of a label.
-    ink: Option<lightmail_kit::Ink>,
+    ink: Option<denlomail_kit::Ink>,
 }
 
-impl LightMail {
+impl DenloMail {
     fn usual(&self) -> Vec<Entry> {
         let folders = &self.shared.folders;
-        let mine = |f: &&lightmail_core::store::FolderInfo| self.inbox.account.as_ref().is_none_or(|a| f.account == *a);
+        let mine = |f: &&denlomail_core::store::FolderInfo| self.inbox.account.as_ref().is_none_or(|a| f.account == *a);
         let unread = |role: &str| folders.iter().filter(mine).filter(|f| f.role == role).map(|f| f.unread).sum();
         let one = |role: &str, unread| Entry {
             place: Place::Role(role.into()),
@@ -72,7 +72,7 @@ impl LightMail {
     }
 
     /// Each account has a colour of its own, to tell them apart.
-    fn colour_of(&self, email: &str) -> lightmail_kit::Ink {
+    fn colour_of(&self, email: &str) -> denlomail_kit::Ink {
         let look = &self.shared.look;
         let index = self.shared.accounts.iter().position(|a| a.email == email).unwrap_or(0);
         [look.lead, look.partner, look.star, look.ok][index % 4]
@@ -92,7 +92,7 @@ impl LightMail {
     }
 
     fn labels(&self) -> Vec<Entry> {
-        let one = |l: &lightmail_core::labels::Label| Entry {
+        let one = |l: &denlomail_core::labels::Label| Entry {
             place: Place::Label(l.id),
             name: l.name.clone(),
             sign: icons::TAG,
@@ -617,7 +617,7 @@ impl LightMail {
                 let folders = self.shared.folders.iter().filter(|f| account.as_ref().is_none_or(|a| f.account == *a));
                 let mut items: Vec<Choice<Msg>> = Vec::new();
                 // Not where it already is.
-                let here = |f: &lightmail_core::store::FolderInfo| match &self.inbox.place {
+                let here = |f: &denlomail_core::store::FolderInfo| match &self.inbox.place {
                     Place::Role(role) => f.role == *role,
                     Place::Folder(id) => f.id == *id,
                     Place::Starred | Place::Label(_) => false,
@@ -805,7 +805,7 @@ impl LightMail {
         let shown = stack()
             .size(pw, ph)
             .middle()
-            .maybe(found.map(|(p, _)| lightmail_kit::node::picture(p).size(pw, ph).whole()));
+            .maybe(found.map(|(p, _)| denlomail_kit::node::picture(p).size(pw, ph).whole()));
         let file = &message.attachments[index];
         let step = |to: usize| Msg::Above(Above::Gallery(id, all[to]));
         let top = row()

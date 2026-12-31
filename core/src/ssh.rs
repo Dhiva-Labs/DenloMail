@@ -172,7 +172,7 @@ async fn keys(ssh: &mut Handle<KeyCheck>, user: &str, password: &str) -> Result<
             }
         }
     }
-    let Some(folder) = dirs::home_dir().map(|home| home.join(".ssh")) else { return Ok(false) };
+    let Some(folder) = crate::sandbox::home().map(|home| home.join(".ssh")) else { return Ok(false) };
     for name in ["id_ed25519", "id_ecdsa", "id_rsa"] {
         let unlock = (!password.is_empty()).then_some(password);
         let Ok(key) = russh::keys::load_secret_key(folder.join(name), None)

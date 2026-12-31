@@ -1,8 +1,8 @@
 //! Picture files made small for the text and for sending, away from the frame.
 
+use denlomail_kit::paint::Picture;
 use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
-use lightmail_kit::paint::Picture;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

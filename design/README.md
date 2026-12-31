@@ -1,4 +1,4 @@
-# Light mail: design boards
+# Denlo Mail: design boards
 
 **The idea.** The app is a quiet frame and every mail is the picture: mail is shown exactly as its sender designed it, and the list is a row of real previews (faces, logos, cover pictures, photo and file thumbnails) on a strong field of colour that belongs to this app alone.
 

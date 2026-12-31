@@ -6,7 +6,7 @@ use crate::Ink;
 use crate::node::{El, Hit, HitField, Named, Pointer, Pull, Screen, Touch, TouchKind, build};
 use crate::paint::{Box2, Painter, Quad, Thing, Tiles};
 use crate::text::{Fonts, key_of};
-use lightmail_pen::{Clip, Mark, Move, Pen, Rect};
+use denlomail_pen::{Clip, Mark, Move, Pen, Rect};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -1405,7 +1405,7 @@ impl<A: App> Stage<A> {
         let field = self.memory.focus.and_then(|id| hits.iter().find(|h| h.id == id)?.field.as_ref());
         if let Some(field) = field {
             let Fonts { fonts, layouts, .. } = &mut self.fonts;
-            pen.borrow_mut().lay_out(&mut lightmail_pen::Fonts { fonts, layouts }, &field.look, field.width);
+            pen.borrow_mut().lay_out(&mut denlomail_pen::Fonts { fonts, layouts }, &field.look, field.width);
         }
         self.show_focus();
         if pen.borrow().version() != before

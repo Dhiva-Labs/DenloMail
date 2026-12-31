@@ -8,7 +8,7 @@ use crate::parse;
 use crate::pictures::Pictures;
 use crate::provider::{self, Found};
 use crate::proxy::{Proxy, Route, Way};
-use crate::secrets::{SecretStore, SystemStore};
+use crate::secrets::{self, SecretStore};
 use crate::send::{self, Draft};
 use crate::store::{Flags, Store};
 use crate::sync::{self, Report};
@@ -82,12 +82,12 @@ pub struct SendOutcome {
 }
 
 impl Mail {
-    /// Where this person's mail is kept, unless LIGHTMAIL_DATA says otherwise.
+    /// Where this person's mail is kept, unless DENLOMAIL_DATA says otherwise.
     pub fn data_folder() -> Result<PathBuf> {
-        match std::env::var_os("LIGHTMAIL_DATA") {
+        match std::env::var_os("DENLOMAIL_DATA") {
             Some(folder) => Ok(folder.into()),
             None => match dirs::data_local_dir() {
-                Some(folder) => Ok(folder.join("lightmail")),
+                Some(folder) => Ok(folder.join("denlomail")),
                 None => invalid("this system has no folder for app data"),
             },
         }
@@ -95,8 +95,9 @@ impl Mail {
 
     /// The mail of the person running this program, with the system's key store.
     pub fn open_default() -> Result<Self> {
-        let store = Store::open(&Self::data_folder()?.join("mail.db"))?;
-        Ok(Self::new(store, Box::new(SystemStore::open()?), Tls::system()?))
+        let data = Self::data_folder()?;
+        let store = Store::open(&data.join("mail.db"))?;
+        Ok(Self::new(store, secrets::open(&data)?, Tls::system()?))
     }
 
     pub fn new(store: Store, secrets: Box<dyn SecretStore>, tls: Tls) -> Self {

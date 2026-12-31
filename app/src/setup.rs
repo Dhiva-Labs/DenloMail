@@ -5,15 +5,15 @@ use crate::parts;
 use crate::present;
 use crate::settings::proxy_form::{self, Ask, Form, field, reveal};
 use crate::shared::{Input, Shared};
-use lightmail_core::account::split_address;
-use lightmail_core::provider::Found;
-use lightmail_core::proxy::{Via, Way};
-use lightmail_core::{Account, AuthKind, Server};
-use lightmail_engine::{Command, Event};
-use lightmail_kit::node::{El, column, icon, row, scroll, stack};
-use lightmail_kit::stage::{Cx, Keyboard};
-use lightmail_kit::text::{Side, key_of};
-use lightmail_kit::{icons, thin};
+use denlomail_core::account::split_address;
+use denlomail_core::provider::Found;
+use denlomail_core::proxy::{Via, Way};
+use denlomail_core::{Account, AuthKind, Server};
+use denlomail_engine::{Command, Event};
+use denlomail_kit::node::{El, column, icon, row, scroll, stack};
+use denlomail_kit::stage::{Cx, Keyboard};
+use denlomail_kit::text::{Side, key_of};
+use denlomail_kit::{icons, thin};
 
 #[derive(Debug, Clone)]
 pub enum Msg {
@@ -95,11 +95,11 @@ pub struct Setup {
 }
 
 /// The account for servers the person typed in.
-fn by_hand(email: &str, receiving: &str, sending: &str) -> lightmail_core::Result<Account> {
+fn by_hand(email: &str, receiving: &str, sending: &str) -> denlomail_core::Result<Account> {
     split_address(email)?;
     let server = |text: &str, port, what: &str| {
         if text.trim().is_empty() {
-            return Err(lightmail_core::Error::Invalid(format!("the {what} server is missing")));
+            return Err(denlomail_core::Error::Invalid(format!("the {what} server is missing")));
         }
         Server::parse(text, port)
     };
@@ -454,7 +454,7 @@ impl Setup {
         }
     }
 
-    fn account(&self) -> lightmail_core::Result<Account> {
+    fn account(&self) -> denlomail_core::Result<Account> {
         let inputs = &self.inputs;
         let mut account = match &self.step {
             Step::Found(found) => found.account.clone(),
@@ -537,7 +537,7 @@ impl Setup {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightmail_core::Security;
+    use denlomail_core::Security;
 
     #[test]
     fn servers_by_hand() {

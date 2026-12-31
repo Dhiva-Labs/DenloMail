@@ -7,7 +7,7 @@ def board(name):
 
 @board('desktop-reading')
 def _():
-    return ('Light mail, reading on desktop', 1440, 900, f'<div class="app">{sidebar()}{listpane(0, toast=True)}{reading()}</div>')
+    return ('Denlo Mail, reading on desktop', 1440, 900, f'<div class="app">{sidebar()}{listpane(0, toast=True)}{reading()}</div>')
 
 @board('phone-inbox')
 def _():
@@ -17,7 +17,7 @@ def _():
 <div class="day"><span>Today</span></div><div class="rows">{inbox_rows(-1, 6)}</div>
 <a class="fab">{ico('square-pen',22)}Write</a>
 <nav class="pnav"><a class="on"><span>{ico('inbox',22)}</span>Inbox</a><a><span>{ico('star',22)}</span>Starred</a><a><span>{ico('folder',22)}</span>Folders</a><a><span>{ico('settings',22)}</span>Settings</a></nav><i class="bar"></i></div>'''
-    return ('Light mail, inbox on a phone', 412, 915, b)
+    return ('Denlo Mail, inbox on a phone', 412, 915, b)
 
 @board('phone-mail')
 def _():
@@ -25,7 +25,7 @@ def _():
 <div class="pm-h">{mail_head(True)}</div>
 <div style="flex:1;min-height:0;overflow:hidden;margin:0 10px;border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0">{jt(True)}</div>
 <div class="pact"><a class="btn pri">{ico('reply',20)}Reply</a><a class="btn sec">{ico('reply-all',20)}</a><a class="btn sec">{ico('forward',20)}</a></div><i class="bar"></i></div>'''
-    return ('Light mail, a designed mail on a phone', 412, 915, b)
+    return ('Denlo Mail, a designed mail on a phone', 412, 915, b)
 
 @board('desktop-conversation')
 def _():
@@ -44,7 +44,7 @@ def _():
 <div class="meta"><b>Itinerary-March.pdf</b><span>3 pages, 214 KB</span><div><a class="btn sec" style="height:34px">Open</a><a class="btn txt" style="height:34px">{ico('download',16,2)}Save</a></div></div></div></div></div>
 </div>
 <div class="qr"><div class="a">{portrait('me')}</div><span class="ph">Reply to Emma and Sam</span><a class="ib">{ico('type')}</a><a class="ib">{ico('image')}</a><a class="ib">{ico('paperclip')}</a><a class="ib">{ico('maximize-2',17)}</a><a class="btn pri" style="height:36px">{ico('send',16,2)}Send</a></div></section>'''
-    return ('Light mail, a conversation in the dark look', 1440, 900, f'<div class="app">{sidebar()}{listpane(1, focus=True)}{conv}</div>', dict(cls='dark'))
+    return ('Denlo Mail, a conversation in the dark look', 1440, 900, f'<div class="app">{sidebar()}{listpane(1, focus=True)}{conv}</div>', dict(cls='dark'))
 
 def fmtbar(phone=False):
     I = lambda n, c='': f'<a class="ib {c}">{ico(n, 20 if phone else 17, 2)}</a>'
@@ -77,7 +77,7 @@ def _():
 <div class="att"><div class="t"><span class="ft xls">XLS</span></div><div><b>Budget-March.xlsx</b><span>31 KB</span></div>{ico('x',15,2)}</div>
 <span class="cap2">3.3 MB of 25 MB</span></div>
 <div class="sh-foot"><a class="btn pri" style="height:42px;padding:0 20px">{ico('send',17,2)}Send</a><span class="note">You can undo for 10 seconds after sending.</span><span class="sp"></span><span class="note">Draft saved at 10:04</span><a class="ib">{ico('trash-2')}</a></div></div>'''
-    return ('Light mail, writing on desktop', 1440, 900, f'<div class="app">{sidebar()}{listpane(1)}{reading()}{sheet}</div>')
+    return ('Denlo Mail, writing on desktop', 1440, 900, f'<div class="app">{sidebar()}{listpane(1)}{reading()}{sheet}</div>')
 
 @board('phone-compose')
 def _():
@@ -89,13 +89,13 @@ def _():
 <div class="tray" style="padding:10px 12px;overflow:hidden"><div class="att"><div class="t"><span class="ft">PDF</span></div><div><b>Itinerary-March.pdf</b><span>214 KB</span></div>{ico('x',16,2)}</div>
 <div class="att" style="flex:none"><div class="t">{photo('lake')}</div><div><b>Lake-at-dusk.jpg</b><span>3.1 MB</span></div>{ico('x',16,2)}</div></div>
 {fmtbar(True)}<div style="height:22px;flex:none"></div><i class="bar"></i></div>'''
-    return ('Light mail, writing on a phone', 412, 915, b)
+    return ('Denlo Mail, writing on a phone', 412, 915, b)
 
 @board('settings-proxy')
 def _():
     def inp(l, v, pre='', post=''): return f'<div class="inp"><label>{l}</label><div>{pre}{v}{post}</div></div>'
     def nav(i, l, on=False): return f'<a class="{"on" if on else ""}">{ico(i)}{l}</a>'
-    page = f'''<div class="set"><div class="snav"><h1>Settings</h1>{nav('user-round','Accounts and proxy',True)}{nav('palette','Look and colours')}{nav('bell','Notifications')}{nav('image','Pictures and privacy')}{nav('pen-line','Writing and signatures')}{nav('hard-drive','Storage on this device')}{nav('info','About Light mail')}</div>
+    page = f'''<div class="set"><div class="snav"><h1>Settings</h1>{nav('user-round','Accounts and proxy',True)}{nav('palette','Look and colours')}{nav('bell','Notifications')}{nav('image','Pictures and privacy')}{nav('pen-line','Writing and signatures')}{nav('hard-drive','Storage on this device')}{nav('info','About Denlo Mail')}</div>
 <div class="spage"><h2>Proxy for the whole app</h2><p class="sub">Every account sends and fetches mail through this route unless it has its own below.</p>
 <div class="card"><div class="seg"><span>Off</span><span class="on">{ico('key-round',15,2)}SSH</span><span>SOCKS5</span><span>HTTP</span></div>
 <div class="form">{inp('Server','bastion.example.com')}{inp('Port','22')}{inp('User name','alex')}{inp('Sign in with','Key file: id_ed25519','',ico('chevron-down',15,2))}</div>
@@ -109,7 +109,7 @@ def _():
 <div class="res" style="margin-top:12px">{ico('circle-check',18,2,'ok')}<span><b>Working.</b> Answered in 41 ms.</span><a class="btn sec">Check again</a></div></div>
 <div class="arow last"><span class="mono" style="background:var(--field);color:var(--ink)">H</span><div><b>hello@morgan.example</b><span class="st"><i style="background:var(--ink2)"></i>Direct connection. Up to date.</span></div><div class="seg sm"><span>Same as app</span><span>Own proxy</span><span class="on">Direct</span></div></div>
 </div><a class="btn sec">{ico('plus',16,2)}Add an account</a></div></div>'''
-    return ('Light mail, accounts and proxy', 1440, 900, f'<div class="app">{sidebar("settings")}{page}</div>')
+    return ('Denlo Mail, accounts and proxy', 1440, 900, f'<div class="app">{sidebar("settings")}{page}</div>')
 
 def sk(w, h, r=6, st=''): return f'<i class="sk" style="width:{w};height:{h}px;border-radius:{r}px;{st}"></i>'
 def skrow():
@@ -150,7 +150,7 @@ def _():
 <div>{step(3,'Sharp, without a jump','Pictures fade to sharp in 180 ms. Tracking pictures are left out.')}{panel(3)}</div>
 <div>{step(4,'Nothing to show, or no network','An empty folder says so. Offline keeps saved mail readable.')}{empty}{off}</div>
 </div></div>'''
-    return ('Light mail, loading and empty states', 1440, 900, b)
+    return ('Denlo Mail, loading and empty states', 1440, 900, b)
 
 @board('colours')
 def _():
@@ -163,7 +163,7 @@ def _():
         cols += f'''<div><div class="cname"><b>{t['name']}</b>{'<span>Recommended</span>' if k == REC else ''}</div><p class="cdesc">{DESC[k]}</p><div class="mode">Light</div>{mini(False)}{sws('light')}<div class="mode">Dark</div>{mini(True)}{sws('dark')}</div>'''
     b = f'''<div class="bd-page cb"><div class="bd-h"><h1>Four colour systems</h1><p>The same screen in each. A system is a field colour for the sidebar, a lead colour for actions, a partner for badges, and paper for mail.</p></div>
 <div class="cols" style="grid-template-columns:repeat(4,327px);justify-content:space-between">{cols}</div></div>'''
-    return ('Light mail, four colour systems', 1440, 900, b)
+    return ('Denlo Mail, four colour systems', 1440, 900, b)
 
 DESC = dict(citron='A dark field in both looks and a lead no other mail app uses. The boldest of the four.', bloom='Soft field, vivid lead. Friendly, and portraits sit well on it.',
  cocoa='Calm and warm. The lead is quiet, so the senders’ own colours stand out most.', peach='The warmest. A deep lead with strong contrast on a pale peach field.')
@@ -219,4 +219,4 @@ def _():
 {sp([('Hover and selection','140 ms, Standard'),('Desktop: mail changes in the pane','140 ms cross-fade'),('Compose sheet opens','340 ms, Enter, from 96% size'),('Star','140 ms, Spring'),('Picture sharpens','180 ms, linear fade'),('Placeholder pulse','900 ms, there and back')]).replace('width:312px','')}
 <p style="font-size:13px;color:var(--ink2);line-height:1.45;margin-top:12px"><b style="color:var(--ink);font-weight:650">Reduced motion.</b> When the system asks for less movement, slides and height changes become 140 ms cross-fades, the spring and the pulse are switched off, and undo keeps its full time.</p><p class="rm-note">Reduced motion is on: the demonstrations are paused.</p></div>
 </div><script>if(location.hash==='#still')document.body.classList.add('still')</script></div>'''
-    return ('Light mail, motion', 1440, 900, b, dict(extra=css))
+    return ('Denlo Mail, motion', 1440, 900, b, dict(extra=css))

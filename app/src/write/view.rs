@@ -7,11 +7,11 @@ use crate::look::{SHADOW, say, tell};
 use crate::parts::{self, Choice};
 use crate::present;
 use crate::shared::Shared;
-use lightmail_kit::node::{El, column, icon, picture, row, scroll, scroll_sideways, space, stack};
-use lightmail_kit::stage::{Curve, Cx};
-use lightmail_kit::text::{Side, Type, key_of};
-use lightmail_kit::{Icon, Ink, icons};
-use lightmail_pen::{Colour, Kind, Mark, Size};
+use denlomail_kit::node::{El, column, icon, picture, row, scroll, scroll_sideways, space, stack};
+use denlomail_kit::stage::{Curve, Cx};
+use denlomail_kit::text::{Side, Type, key_of};
+use denlomail_kit::{Icon, Ink, icons};
+use denlomail_pen::{Colour, Kind, Mark, Size};
 use std::rc::Rc;
 
 const HEADER: f32 = 54.0;
@@ -180,7 +180,7 @@ fn address_row(doc: &Doc, shared: &Shared, cx: &mut Cx<crate::Msg>, room: &Room,
     let tall = (count * PILL + (count - 1.0) * 6.0 + 16.0).max(ROW);
     let first = (tall - (count - 1.0) * (PILL + 6.0)).max(ROW);
     let pills = column()
-        .width(lightmail_kit::node::Len::Fill(1.0))
+        .width(denlomail_kit::node::Len::Fill(1.0))
         .h(tall)
         .justify(Side::Middle)
         .gap(6.0)
@@ -376,7 +376,7 @@ fn formatting(doc: &Doc, shared: &Shared, room: &Room) -> E {
 }
 
 /// The frame, handles and sizes around the picture that is selected.
-fn picture_tools(shared: &Shared, over: E, found: &lightmail_pen::Picture) -> E {
+fn picture_tools(shared: &Shared, over: E, found: &denlomail_pen::Picture) -> E {
     let look = &shared.look;
     let at = |v: f32| v / shared.scale;
     let (x, y, w, h) = (at(found.rect.x), at(found.rect.y), at(found.rect.w), at(found.rect.h));

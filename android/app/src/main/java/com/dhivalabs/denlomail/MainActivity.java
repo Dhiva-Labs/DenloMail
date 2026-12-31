@@ -1,4 +1,4 @@
-package com.dhivalabs.lightmail;
+package com.dhivalabs.denlomail;
 
 import android.app.NativeActivity;
 import android.content.ActivityNotFoundException;
@@ -48,7 +48,7 @@ public class MainActivity extends NativeActivity {
 
     static {
         // Already loaded for the window, but Java needs to know it for the calls below.
-        System.loadLibrary("lightmail_android");
+        System.loadLibrary("denlomail_android");
     }
 
     private Keys keys;

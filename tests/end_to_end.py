@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs the real programs against GreenMail, in a session of their own.
 
-LIGHTMAIL_GREENMAIL=greenmail-standalone.jar tests/end_to_end.py [debug|release]
+DENLOMAIL_GREENMAIL=greenmail-standalone.jar tests/end_to_end.py [debug|release]
 
 It starts its own message bus and key store in a temporary folder, so the
 key store, mail and settings of the person running it are never touched.
@@ -14,11 +14,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "target" / (sys.argv[1] if len(sys.argv) > 1 else "debug")
 ME, PASSWORD = "me@example.com", "secret-for-this-test"
 
-if "LIGHTMAIL_TEST_FOLDER" not in os.environ:
-    folder = tempfile.mkdtemp(prefix="lightmail-e2e-")
-    env = dict(os.environ, LIGHTMAIL_TEST_FOLDER=folder, HOME=folder, XDG_DATA_HOME=f"{folder}/data",
+if "DENLOMAIL_TEST_FOLDER" not in os.environ:
+    folder = tempfile.mkdtemp(prefix="denlomail-e2e-")
+    env = dict(os.environ, DENLOMAIL_TEST_FOLDER=folder, HOME=folder, XDG_DATA_HOME=f"{folder}/data",
                XDG_CONFIG_HOME=f"{folder}/config", XDG_CACHE_HOME=f"{folder}/cache", XDG_RUNTIME_DIR=f"{folder}/run",
-               LIGHTMAIL_DATA=f"{folder}/mail")
+               DENLOMAIL_DATA=f"{folder}/mail")
     for variable in ("DBUS_SESSION_BUS_ADDRESS", "GNOME_KEYRING_CONTROL", "SSH_AUTH_SOCK", "DISPLAY", "WAYLAND_DISPLAY"):
         env.pop(variable, None)
     os.mkdir(f"{folder}/run", 0o700)
@@ -27,7 +27,7 @@ if "LIGHTMAIL_TEST_FOLDER" not in os.environ:
     finally:
         shutil.rmtree(folder)
 
-FOLDER = pathlib.Path(os.environ["LIGHTMAIL_TEST_FOLDER"])
+FOLDER = pathlib.Path(os.environ["DENLOMAIL_TEST_FOLDER"])
 
 
 def free_port():
@@ -37,7 +37,7 @@ def free_port():
 
 
 def cli(*args, stdin="", ok=True):
-    done = subprocess.run([BUILD / "lightmail", *args], input=stdin, capture_output=True, text=True, timeout=60)
+    done = subprocess.run([BUILD / "denlo-mail-cli", *args], input=stdin, capture_output=True, text=True, timeout=60)
     assert (done.returncode == 0) == ok, f"{args}: {done.stdout}{done.stderr}"
     return done.stdout + done.stderr
 
@@ -47,7 +47,7 @@ class Assistant:
 
     def __init__(self, modern):
         self.modern, self.next = modern, 0
-        self.program = subprocess.Popen([BUILD / "lightmail-bridge"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.program = subprocess.Popen([BUILD / "denlo-mail-bridge"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         if modern:
             self.info = self.ask("server/discover", {})
         else:
@@ -88,7 +88,7 @@ def main():
     server = subprocess.Popen(
         ["java", "-Xmx192m", f"-Dgreenmail.imap.port={imap}", "-Dgreenmail.imap.hostname=127.0.0.1",
          f"-Dgreenmail.smtp.port={smtp}", "-Dgreenmail.smtp.hostname=127.0.0.1", "-Dgreenmail.users.login=email",
-         f"-Dgreenmail.users=me:{PASSWORD}@example.com", "-jar", os.environ["LIGHTMAIL_GREENMAIL"]],
+         f"-Dgreenmail.users=me:{PASSWORD}@example.com", "-jar", os.environ["DENLOMAIL_GREENMAIL"]],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     keys = subprocess.Popen(["gnome-keyring-daemon", "--foreground", "--unlock", "--components=secrets"],
                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -179,14 +179,14 @@ def check_proxies():
     """For the whole app and for one account."""
     socks, port = proxies.Socks(), free_port()
     address = f"socks5://me@127.0.0.1:{socks.port}"
-    os.environ["LIGHTMAIL_PROXY_PASSWORD"] = "wrong"
+    os.environ["DENLOMAIL_PROXY_PASSWORD"] = "wrong"
     assert "doesn't accept" in cli("proxy", address, ok=False)
-    os.environ["LIGHTMAIL_PROXY_PASSWORD"] = "for the proxy"
+    os.environ["DENLOMAIL_PROXY_PASSWORD"] = "for the proxy"
     assert "refused" in cli("proxy", f"socks5://127.0.0.1:{port}", ok=False), "nobody is there"
     assert cli("proxy") == f"Whole app: no proxy\n{ME}: like the whole app\n"
     cli("proxy", address)
     assert f"127.0.0.1:{socks.port} (SOCKS5)" in cli("proxy") and socks.visits == 1
-    del os.environ["LIGHTMAIL_PROXY_PASSWORD"]
+    del os.environ["DENLOMAIL_PROXY_PASSWORD"]
     sshd = proxies.openssh(FOLDER, port)
     try:
         ssh = f"ssh://{getpass.getuser()}@127.0.0.1:{port}"

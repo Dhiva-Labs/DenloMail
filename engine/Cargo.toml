@@ -1,5 +1,5 @@
 [package]
-name = "lightmail-engine"
+name = "denlomail-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,7 +7,7 @@ publish.workspace = true
 description = "Runs the mail core beside a window, so the window never waits"
 
 [dependencies]
-lightmail-core = { path = "../core" }
+denlomail-core = { path = "../core" }
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["gif", "ico", "jpeg", "png", "webp"] }

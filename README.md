@@ -1,4 +1,4 @@
-<img src="packaging/linux/lightmail.png" width="96" alt="">
+<img src="packaging/linux/denlomail.png" width="96" alt="">
 
 # Denlo Mail
 
@@ -8,7 +8,11 @@ A light, quick mail app for Android, Windows and Linux, with one shared core in 
 
 ![Denlo Mail on a phone, in four of its looks](docs/pictures/phone.png)
 
-Not released yet: [what is still to do](docs/store.md#before-the-first-release). The programs, folders and the Android id still have the working name "lightmail".
+## Get it
+
+There are [pre-releases to try](https://github.com/Dhiva-Labs/DenloMail/releases) for Android, Windows and Linux. Google Play, the Microsoft Store, the Snap Store and the PPA are [being prepared](docs/store.md).
+
+## What is in here
 
 | Part | What it does |
 |---|---|
@@ -19,9 +23,10 @@ Not released yet: [what is still to do](docs/store.md#before-the-first-release).
 | `pen` | Writing with formatting |
 | `app` | The screens, for all systems |
 | `android` | The Android app around it |
-| `cli` | `lightmail`, the core on the command line |
-| `bridge` | `lightmail-bridge`, a local MCP server for AI assistants |
-| `docs` | Store texts and release checklist |
+| `cli` | `denlo-mail-cli`, the core on the command line |
+| `bridge` | `denlo-mail-bridge`, a local MCP server for AI assistants |
+| `packaging`, `snap`, `debian` | What each store needs |
+| `docs`, `store` | Store texts, pictures and the release checklist |
 
 ## Build
 
@@ -33,7 +38,7 @@ packaging/android/build.sh                 # Android, with cargo-ndk and NDK 28
 
 `packaging/linux/install.sh` installs what is in `dist/linux` for one user, with a menu entry; `install.sh remove` takes it away and leaves the mail.
 
-The Android build is signed with the test key until there is one for the store.
+The Android build is signed with the key that `android/keystore.properties` names, or with the test key without that file.
 
 ## Keys
 
@@ -82,42 +87,42 @@ Copyright (C) 2026 Dhiva Labs. Denlo Mail is free software: you may use, share a
 
 ```sh
 cargo build --release
-lightmail add you@gmail.com --name "Your Name"   # asks for the password
-lightmail sync
-lightmail search invoice december
-lightmail read 12
-lightmail send --from you@gmail.com --to someone@example.com --subject Hello --text "Hi"
-lightmail proxy ssh://me@server.example.com                          # for the whole app
-lightmail proxy socks5://127.0.0.1:9050 --account you@gmail.com      # for one account
-lightmail proxy none                                                 # off again
+denlo-mail-cli add you@gmail.com --name "Your Name"   # asks for the password
+denlo-mail-cli sync
+denlo-mail-cli search invoice december
+denlo-mail-cli read 12
+denlo-mail-cli send --from you@gmail.com --to someone@example.com --subject Hello --text "Hi"
+denlo-mail-cli proxy ssh://me@server.example.com                          # for the whole app
+denlo-mail-cli proxy socks5://127.0.0.1:9050 --account you@gmail.com      # for one account
+denlo-mail-cli proxy none                                                 # off again
 ```
 
 - **Gmail** needs an app password from <https://myaccount.google.com/apppasswords>.
 - **Hostinger** and most other domains need only the mailbox password.
-- **Outlook** needs the app's id from a registration at Microsoft first: `lightmail microsoft-id <id>`. The registration is a public desktop client with the redirect address `http://localhost` and the permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`.
+- **Outlook** needs the app's id from a registration at Microsoft first: `denlo-mail-cli microsoft-id <id>`. The registration is a public desktop client with the redirect address `http://localhost` and the permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`.
 
-On Linux mail is stored in `~/.local/share/lightmail/mail.db`, readable only by you but not encrypted. Passwords are in the system's key store on all three systems.
+On Linux mail is stored in `~/.local/share/denlomail/mail.db`, readable only by you but not encrypted. Passwords are in the system's key store on all three systems.
 
 ## AI assistants
 
 An assistant sees nothing until you open an account to it:
 
 ```sh
-lightmail assistant you@gmail.com read    # search and read
-lightmail assistant you@gmail.com draft   # also save drafts
-lightmail assistant you@gmail.com off
-lightmail assistant                       # what assistants did
+denlo-mail-cli assistant you@gmail.com read    # search and read
+denlo-mail-cli assistant you@gmail.com draft   # also save drafts
+denlo-mail-cli assistant you@gmail.com off
+denlo-mail-cli assistant                       # what assistants did
 ```
 
 There is no tool for sending, because a stranger's mail could talk an assistant into forwarding private messages. Drafts wait in the Drafts folder for you.
 
-An assistant that runs on this computer and supports local MCP servers can start `lightmail-bridge` itself. Mail an assistant reads goes to the company behind that assistant. Assistants that run only on a website can't reach the bridge, since that would need a public server.
+An assistant that runs on this computer and supports local MCP servers can start `denlo-mail-bridge` itself. Mail an assistant reads goes to the company behind that assistant. Assistants that run only on a website can't reach the bridge, since that would need a public server.
 
 ## Test
 
 ```sh
-cargo test --workspace
-LIGHTMAIL_GREENMAIL=greenmail-standalone.jar cargo test --test server -- --include-ignored
-LIGHTMAIL_GREENMAIL=greenmail-standalone.jar tests/end_to_end.py
+cargo test --profile quick          # some tests have a time limit that an unoptimised build misses
+DENLOMAIL_GREENMAIL=greenmail-standalone.jar cargo test --profile quick -- --include-ignored
+DENLOMAIL_GREENMAIL=greenmail-standalone.jar tests/end_to_end.py
 tests/window.py <data folder> <folder for pictures>              # the real window, on a screen of its own
 ```

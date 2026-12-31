@@ -8,17 +8,17 @@ use crate::present::{self, FileKind};
 use crate::shared::{Fetch, Shared};
 use crate::{Above, Msg, News};
 use chrono::Local;
-use lightmail_core::imap_client::Role;
-use lightmail_core::store::{Message, Summary};
-use lightmail_engine::{Command, Conversation};
-use lightmail_kit::icons;
-use lightmail_kit::node::{
+use denlomail_core::imap_client::Role;
+use denlomail_core::store::{Message, Summary};
+use denlomail_engine::{Command, Conversation};
+use denlomail_kit::icons;
+use denlomail_kit::node::{
     El, Len, Pointer, Role as Kind, Touch, TouchKind, column, icon, pane, row, scroll, scroll_sideways, space, stack,
 };
-use lightmail_kit::shell::Waker;
-use lightmail_kit::stage::Cx;
-use lightmail_kit::text::{FAMILY, Side, key_of};
-use lightmail_page::{Look as PageLook, Ready};
+use denlomail_kit::shell::Waker;
+use denlomail_kit::stage::Cx;
+use denlomail_kit::text::{FAMILY, Side, key_of};
+use denlomail_page::{Look as PageLook, Ready};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -229,7 +229,7 @@ impl Reader {
         for s in &mut self.shown {
             let summary = &mut s.message.summary;
             if !summary.flags.seen() {
-                summary.flags = summary.flags.with(lightmail_core::store::Flags::SEEN, true);
+                summary.flags = summary.flags.with(denlomail_core::store::Flags::SEEN, true);
                 // Once is enough, also when the server can't be told.
                 if !told.contains(&summary.id) {
                     told.push(summary.id);
@@ -259,7 +259,7 @@ impl Reader {
     pub fn star(&mut self, ids: &[i64], on: bool) {
         for s in self.shown.iter_mut().filter(|s| ids.contains(&s.message.summary.id)) {
             let flags = &mut s.message.summary.flags;
-            *flags = flags.with(lightmail_core::store::Flags::FLAGGED, on);
+            *flags = flags.with(denlomail_core::store::Flags::FLAGGED, on);
         }
     }
 
@@ -467,7 +467,7 @@ impl Reader {
     }
 
     /// The labels of a mail. A click on one takes it off or adds others.
-    fn labels(&self, shared: &Shared, head: &lightmail_core::store::Summary, ids: &[i64]) -> Option<El<Msg>> {
+    fn labels(&self, shared: &Shared, head: &denlomail_core::store::Summary, ids: &[i64]) -> Option<El<Msg>> {
         let mine = self.shown.iter().flat_map(|s| &s.message.summary.labels);
         let mine: Vec<i64> = if self.shown.is_empty() { head.labels.clone() } else { mine.copied().collect() };
         let all: Vec<_> = shared.labels.iter().filter(|l| mine.contains(&l.id)).collect();
@@ -1042,7 +1042,7 @@ fn quiet(shown: &Shown, shared: &Shared, m: &Message) -> Option<El<Msg>> {
     Some(note(look, icons::SHIELD_CHECK, &text))
 }
 
-fn note(look: &Look, sign: lightmail_kit::Icon, text: &str) -> El<Msg> {
+fn note(look: &Look, sign: denlomail_kit::Icon, text: &str) -> El<Msg> {
     row()
         .wide()
         .gap(7.0)
@@ -1051,7 +1051,7 @@ fn note(look: &Look, sign: lightmail_kit::Icon, text: &str) -> El<Msg> {
         .with(say(text, 12.5, 450.0, look.ink2).shrink())
 }
 
-fn is_photo(file: &lightmail_core::parse::Attachment) -> bool {
+fn is_photo(file: &denlomail_core::parse::Attachment) -> bool {
     !file.inline && present::file(&file.name, &file.kind).1 == FileKind::Picture
 }
 

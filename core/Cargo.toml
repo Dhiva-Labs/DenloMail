@@ -1,5 +1,5 @@
 [package]
-name = "lightmail-core"
+name = "denlomail-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -35,6 +35,8 @@ url = "2.5"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+aws-lc-rs = { version = "1", default-features = false }
+zbus = { version = "6", default-features = false, features = ["default-rt"] }
 zbus-secret-service-keyring-store = { version = "2.1.0", features = ["crypto-rust"] }
 
 [target.'cfg(target_os = "android")'.dependencies]

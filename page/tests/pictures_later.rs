@@ -3,7 +3,7 @@
 mod common;
 
 use common::look;
-use lightmail_page::{Look, Page, Source};
+use denlomail_page::{Look, Page, Source};
 
 const MAIL: &str = include_str!("samples/juniper.html");
 

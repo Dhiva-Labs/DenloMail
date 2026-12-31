@@ -1,5 +1,5 @@
 [package]
-name = "lightmail-android"
+name = "denlomail-android"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,22 +7,22 @@ publish.workspace = true
 description = "Starts Denlo Mail on Android"
 
 [lib]
-name = "lightmail_android"
+name = "denlomail_android"
 crate-type = ["cdylib"]
 
 [features]
 default = ["app"]
 # The mail app itself.
-app = ["dep:lightmail-app", "dep:lightmail-core", "dep:lightmail-engine", "dep:rustls-platform-verifier"]
+app = ["dep:denlomail-app", "dep:denlomail-core", "dep:denlomail-engine", "dep:rustls-platform-verifier"]
 # A few fields and a long list instead of the app, to try typing and drawing.
 sample = []
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.22"
-lightmail-app = { path = "../../app", optional = true }
-lightmail-core = { path = "../../core", optional = true }
-lightmail-engine = { path = "../../engine", optional = true }
-lightmail-kit = { path = "../../kit" }
-lightmail-pen = { path = "../../pen" }
+denlomail-app = { path = "../../app", optional = true }
+denlomail-core = { path = "../../core", optional = true }
+denlomail-engine = { path = "../../engine", optional = true }
+denlomail-kit = { path = "../../kit" }
+denlomail-pen = { path = "../../pen" }
 rustls-platform-verifier = { version = "0.7.1", optional = true }
 winit = { version = "0.30.13", features = ["android-native-activity"] }

@@ -2,9 +2,9 @@
 
 use crate::{account, art, now};
 use base64_lines::encode;
-use lightmail_core::parse::parse;
-use lightmail_core::pictures::Pictures;
-use lightmail_core::store::{Flags, Incoming, Store};
+use denlomail_core::parse::parse;
+use denlomail_core::pictures::Pictures;
+use denlomail_core::store::{Flags, Incoming, Store};
 use std::path::Path;
 
 /// Only what MIME needs, so the example asks for no more crates.
@@ -668,7 +668,7 @@ const LOGOS: [(&str, u32, u32, usize); 7] = [
     ("play.example", 0xffffff, 0x1f8a70, 3),
 ];
 
-pub fn fill(folder: &Path) -> lightmail_core::Result<()> {
+pub fn fill(folder: &Path) -> denlomail_core::Result<()> {
     for name in ["mail.db", "pictures.db"] {
         for end in ["", "-wal", "-shm"] {
             let _ = std::fs::remove_file(folder.join(format!("{name}{end}")));

@@ -6,7 +6,7 @@ use crate::paint::{Box2, Drawn, Layer, Pane, Picture, Thing, What};
 use crate::stage::Memory;
 use crate::text::{Fonts, Side, Type, Words, key_of};
 use crate::{Icon, Ink};
-use lightmail_pen::Pen;
+use denlomail_pen::Pen;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -90,7 +90,7 @@ pub struct Pull<M> {
 
 #[derive(Clone)]
 pub struct FieldLook {
-    pub words: lightmail_pen::Look,
+    pub words: denlomail_pen::Look,
     pub caret: Ink,
     pub selection: Ink,
     pub hint: Rc<str>,
@@ -619,7 +619,7 @@ impl<M> El<M> {
                 let mut look = field.look.words.clone();
                 look.scale = cx.scale;
                 let Fonts { fonts, layouts, .. } = &mut *cx.fonts;
-                let mut fonts = lightmail_pen::Fonts { fonts, layouts };
+                let mut fonts = denlomail_pen::Fonts { fonts, layouts };
                 let height = field.pen.borrow_mut().lay_out(&mut fonts, &look, width) / cx.scale;
                 if field.pen.borrow().is_empty() && !field.look.hint.is_empty() {
                     let line = look.size * look.line_height;
@@ -796,7 +796,7 @@ pub(crate) struct HitField<M> {
     pub one_line: bool,
     pub shift: f32,
     /// How it was laid out, to do that again as soon as it changes.
-    pub look: lightmail_pen::Look,
+    pub look: denlomail_pen::Look,
     pub width: f32,
     pub changed: Option<M>,
     pub entered: Option<M>,
@@ -994,7 +994,7 @@ impl<M: Clone> Build<'_, M> {
                     pen: field.pen.clone(),
                     one_line: field.look.one_line,
                     shift: 0.0,
-                    look: lightmail_pen::Look { scale, ..field.look.words.clone() },
+                    look: denlomail_pen::Look { scale, ..field.look.words.clone() },
                     width: if field.look.one_line { ENDLESS } else { w * scale },
                     changed: field.changed.clone(),
                     entered: field.entered.clone(),

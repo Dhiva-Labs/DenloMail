@@ -2,17 +2,17 @@
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
-use lightmail_core::account::{Account, AuthKind, Security, Server};
-use lightmail_core::proxy::{Proxy, Via, Way};
-use lightmail_core::send::{Draft, File};
-use lightmail_core::store::{Access, Summary, Viewer};
-use lightmail_core::{Error, Mail, SentCopy};
+use denlomail_core::account::{Account, AuthKind, Security, Server};
+use denlomail_core::proxy::{Proxy, Via, Way};
+use denlomail_core::send::{Draft, File};
+use denlomail_core::store::{Access, Summary, Viewer};
+use denlomail_core::{Error, Mail, SentCopy};
 use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(name = "lightmail", version, about = "Denlo Mail without its window")]
+#[command(name = "denlo-mail-cli", version, about = "Denlo Mail without its window")]
 struct Args {
     #[command(subcommand)]
     command: Command,
@@ -48,7 +48,7 @@ enum Command {
         proxy: Option<String>,
     },
     /// Show or change the proxy, for the whole app or for one account.
-    /// A password for it is asked for, or read from LIGHTMAIL_PROXY_PASSWORD.
+    /// A password for it is asked for, or read from DENLOMAIL_PROXY_PASSWORD.
     Proxy {
         /// Such as ssh://me@example.com, or "none". For one account, "app"
         /// makes it follow the whole app again
@@ -179,7 +179,7 @@ fn main() -> Result<()> {
                     mail.finish_microsoft(&account, sign_in, Duration::from_secs(300))?;
                 }
             }
-            println!("{} is ready. Run \"lightmail sync\" to fetch its mail.", account.email);
+            println!("{} is ready. Run \"denlo-mail-cli sync\" to fetch its mail.", account.email);
         }
         Command::Accounts => {
             for account in mail.store.accounts()? {
@@ -295,7 +295,7 @@ fn main() -> Result<()> {
                     to = original.summary.from_address;
                 }
                 if subject.is_empty() {
-                    subject = lightmail_core::send::reply_subject(&original.summary.subject);
+                    subject = denlomail_core::send::reply_subject(&original.summary.subject);
                 }
             }
             let attachments = attach.iter().map(|p| read_file(p)).collect::<Result<_>>()?;
@@ -350,7 +350,7 @@ fn way(text: &str) -> Result<Way> {
         Some((host, port)) if !port.contains(']') => (host, port.parse().context("the proxy's port")?),
         _ => (place, via.usual_port()),
     };
-    let password = match std::env::var("LIGHTMAIL_PROXY_PASSWORD") {
+    let password = match std::env::var("DENLOMAIL_PROXY_PASSWORD") {
         Ok(password) => password,
         Err(_) if username.is_empty() || !std::io::stdin().is_terminal() => String::new(),
         Err(_) if via == Via::Ssh => rpassword::prompt_password("Password for the proxy (empty for SSH keys): ")?,
@@ -363,7 +363,7 @@ fn way(text: &str) -> Result<Way> {
 }
 
 /// Tries it, and asks about an SSH server that was never seen before.
-fn know(proxy: &mut Proxy, mut work: impl FnMut(&Proxy) -> lightmail_core::Result<()>) -> Result<()> {
+fn know(proxy: &mut Proxy, mut work: impl FnMut(&Proxy) -> denlomail_core::Result<()>) -> Result<()> {
     match work(proxy) {
         Err(Error::UnknownKey(key)) => {
             eprint!("{} was never used before. Its key is {key}.\nIs that the right one? Type yes: ", proxy.host);

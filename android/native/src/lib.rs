@@ -10,11 +10,11 @@ mod sample;
 #[cfg(not(feature = "sample"))]
 mod start;
 
+use denlomail_kit::shell::Said;
+use denlomail_kit::stage::{Host, Keyboard, Typing};
+use denlomail_pen::Clip;
 use jni::objects::JValue;
 use jni::{jni_sig, jni_str};
-use lightmail_kit::shell::Said;
-use lightmail_kit::stage::{Host, Keyboard, Typing};
-use lightmail_pen::Clip;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use winit::platform::android::activity::AndroidApp;
@@ -31,7 +31,7 @@ static APP: OnceLock<AndroidApp> = OnceLock::new();
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
     let _ = APP.set(app.clone());
-    let _ = lightmail_kit::shell::OPENED.set(java::window_opened);
+    let _ = denlomail_kit::shell::OPENED.set(java::window_opened);
     #[cfg(feature = "sample")]
     let started = sample::start(app);
     #[cfg(not(feature = "sample"))]
@@ -67,7 +67,7 @@ fn open_mailto(address: String) {
     #[cfg(feature = "sample")]
     say(Said::News(News::Mailto(address)));
     #[cfg(not(feature = "sample"))]
-    lightmail_app::open_mailto(address);
+    denlomail_app::open_mailto(address);
 }
 
 /// What Android does for the window.
@@ -122,5 +122,5 @@ fn files(paths: &str) {
     #[cfg(feature = "sample")]
     say(Said::News(News::Files(files)));
     #[cfg(not(feature = "sample"))]
-    lightmail_app::add_files(files);
+    denlomail_app::add_files(files);
 }

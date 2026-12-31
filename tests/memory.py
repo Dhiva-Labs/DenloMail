@@ -10,10 +10,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "target" / "release"
 COUNT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 20000
 
-if "LIGHTMAIL_TEST_FOLDER" not in os.environ:
-    folder = tempfile.mkdtemp(prefix="lightmail-mem-", dir=os.environ.get("TMPDIR"))
-    env = dict(os.environ, LIGHTMAIL_TEST_FOLDER=folder, HOME=folder, XDG_DATA_HOME=f"{folder}/data",
-               XDG_CONFIG_HOME=f"{folder}/config", XDG_RUNTIME_DIR=f"{folder}/run", LIGHTMAIL_DATA=f"{folder}/mail")
+if "DENLOMAIL_TEST_FOLDER" not in os.environ:
+    folder = tempfile.mkdtemp(prefix="denlomail-mem-", dir=os.environ.get("TMPDIR"))
+    env = dict(os.environ, DENLOMAIL_TEST_FOLDER=folder, HOME=folder, XDG_DATA_HOME=f"{folder}/data",
+               XDG_CONFIG_HOME=f"{folder}/config", XDG_RUNTIME_DIR=f"{folder}/run", DENLOMAIL_DATA=f"{folder}/mail")
     for variable in ("DBUS_SESSION_BUS_ADDRESS", "GNOME_KEYRING_CONTROL", "DISPLAY", "WAYLAND_DISPLAY"):
         env.pop(variable, None)
     os.mkdir(f"{folder}/run", 0o700)
@@ -72,7 +72,7 @@ class Server(socketserver.StreamRequestHandler):
 def run(*args, stdin=""):
     """Runs the program and returns its seconds, peak memory in MB and output."""
     start = time.monotonic()
-    program = subprocess.Popen([BUILD / "lightmail", *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    program = subprocess.Popen([BUILD / "denlo-mail-cli", *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     program.stdin.write(stdin)
     program.stdin.close()
     output = program.stdout.read()
@@ -111,11 +111,11 @@ def main():
         assert f"{COUNT} new" not in run("sync")[2]
         for name, seconds, peak in rows:
             print(f"{name:32} {seconds:7.2f} s   peak {peak:5.1f} MB")
-        size = sum(f.stat().st_size for f in (pathlib.Path(os.environ["LIGHTMAIL_DATA"])).iterdir()) / 1e6
+        size = sum(f.stat().st_size for f in (pathlib.Path(os.environ["DENLOMAIL_DATA"])).iterdir()) / 1e6
         print(f"on disk {size:.0f} MB for {sum(SIZES) / 1e6:.0f} MB of mail")
 
         run("assistant", "me@example.com", "read")
-        bridge = subprocess.Popen([BUILD / "lightmail-bridge"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        bridge = subprocess.Popen([BUILD / "denlo-mail-bridge"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
         def ask(id, method, params):
             bridge.stdin.write(json.dumps({"jsonrpc": "2.0", "id": id, "method": method, "params": params}) + "\n")

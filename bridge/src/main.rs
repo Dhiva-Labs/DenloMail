@@ -7,9 +7,9 @@
 //! write drafts, and a person sends them.
 
 use anyhow::Result;
-use lightmail_core::Mail;
-use lightmail_core::send::{Draft, reply_subject};
-use lightmail_core::store::{Access, Summary, Viewer};
+use denlomail_core::Mail;
+use denlomail_core::send::{Draft, reply_subject};
+use denlomail_core::store::{Access, Summary, Viewer};
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
 use rmcp::{ServerHandler, ServiceExt, schemars, tool, tool_handler, tool_router};
@@ -172,7 +172,7 @@ impl Bridge {
     }
 }
 
-fn text(e: lightmail_core::Error) -> String {
+fn text(e: denlomail_core::Error) -> String {
     e.to_string()
 }
 
@@ -200,7 +200,7 @@ impl Bridge {
                 .into_iter()
                 .map(|(email, access)| AccountInfo { email, access: access.as_str().into() })
                 .collect();
-            let help = "The person opens an account with: lightmail assistant <address> read (or draft)";
+            let help = "The person opens an account with: denlo-mail-cli assistant <address> read (or draft)";
             Ok(Accounts { accounts, help: help.into() })
         })
         .await
@@ -284,7 +284,7 @@ impl Bridge {
         self.with(move |mail| {
             if mail.store.access(&input.account).map_err(text)? < Access::Draft {
                 return Err(format!(
-                    "drafts aren't allowed for this account. The person can allow them with: lightmail assistant {} draft",
+                    "drafts aren't allowed for this account. The person can allow them with: denlo-mail-cli assistant {} draft",
                     input.account
                 ));
             }
@@ -315,7 +315,7 @@ impl Bridge {
 impl ServerHandler for Bridge {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("lightmail", env!("CARGO_PKG_VERSION")).with_title("Denlo Mail"))
+            .with_server_info(Implementation::new("denlomail", env!("CARGO_PKG_VERSION")).with_title("Denlo Mail"))
             .with_instructions(INSTRUCTIONS)
     }
 }
@@ -323,7 +323,7 @@ impl ServerHandler for Bridge {
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
     if std::env::args().len() > 1 {
-        eprintln!("lightmail-bridge has no options. An AI assistant starts it as a local MCP server.");
+        eprintln!("denlo-mail-bridge has no options. An AI assistant starts it as a local MCP server.");
         std::process::exit(2);
     }
     let bridge = Bridge { mail: Arc::new(Mutex::new(Mail::open_default()?)) };

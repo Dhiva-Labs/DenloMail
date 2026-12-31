@@ -1,6 +1,6 @@
 //! Small proxies for the tests. They lead every name to this computer.
 
-use lightmail_core::proxy::{Proxy, Via};
+use denlomail_core::proxy::{Proxy, Via};
 use russh::keys::{Algorithm, HashAlg, PrivateKey};
 use russh::server::{Auth, ChannelOpenHandle, Msg, Response, Session};
 use russh::{Channel, ChannelOpenFailure, MethodKind, MethodSet};

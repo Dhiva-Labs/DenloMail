@@ -4,9 +4,9 @@
 use super::pictures::Ready;
 use crate::present;
 use crate::shared::Shared;
-use lightmail_core::send::{self, Draft, Inline, forward_subject, reply_subject};
-use lightmail_core::store::Message;
-use lightmail_engine::Outgoing;
+use denlomail_core::send::{self, Draft, Inline, forward_subject, reply_subject};
+use denlomail_core::store::Message;
+use denlomail_engine::Outgoing;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -187,7 +187,7 @@ fn shortened(text: &str) -> &str {
 
 fn page_of(message: &Message) -> String {
     match &message.html {
-        Some(html) if html.len() <= LARGEST_QUOTED_PAGE => without_own_pictures(&lightmail_page::clean(html)),
+        Some(html) if html.len() <= LARGEST_QUOTED_PAGE => without_own_pictures(&denlomail_page::clean(html)),
         _ => format!("<div style=\"white-space:pre-wrap\">{}</div>", escape(shortened(&message.text))),
     }
 }
@@ -514,8 +514,8 @@ pub fn kept(text: &str) -> Option<Letter> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightmail_core::parse::Attachment;
-    use lightmail_core::store::{Flags, Summary};
+    use denlomail_core::parse::Attachment;
+    use denlomail_core::store::{Flags, Summary};
 
     fn message() -> Message {
         let person = |n: &str, a: &str| (n.to_owned(), a.to_owned());

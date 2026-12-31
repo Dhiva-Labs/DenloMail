@@ -304,7 +304,7 @@ impl<A: App> Shell<A> {
         if let Some(hint) = &self.hint {
             hint.took(begun.elapsed());
         }
-        if option_env!("LIGHTMAIL_TIMES").is_some() {
+        if option_env!("DENLOMAIL_TIMES").is_some() {
             let (parts, time) = std::mem::take(&mut self.stage.painter.waited);
             eprintln!(
                 "frame {} us, show {} us; describing {:.1} ms, {parts} parts in {:.1} ms",
@@ -374,7 +374,7 @@ impl<A: App> Shell<A> {
         }
         // For measuring on a phone; only in builds made with this set.
         #[cfg(target_os = "android")]
-        if option_env!("LIGHTMAIL_TIMES").is_some() {
+        if option_env!("DENLOMAIL_TIMES").is_some() {
             let part: i32 = self.damage[0].iter().map(|a| a.width() * a.height()).sum();
             eprintln!("frame {} us, show {} us, {part} px", (drawn - begun).as_micros(), drawn.elapsed().as_micros());
         }
@@ -512,7 +512,7 @@ impl<A: App> ApplicationHandler<Said<A::News>> for Shell<A> {
             Said::News(news) => {
                 let begun = Instant::now();
                 self.stage.hear(news);
-                if option_env!("LIGHTMAIL_TIMES").is_some() && begun.elapsed() > Duration::from_millis(3) {
+                if option_env!("DENLOMAIL_TIMES").is_some() && begun.elapsed() > Duration::from_millis(3) {
                     eprintln!("news took {} us", begun.elapsed().as_micros());
                 }
             }
@@ -539,7 +539,7 @@ impl<A: App> ApplicationHandler<Said<A::News>> for Shell<A> {
                 if self.beat.0 {
                     beat::want();
                 }
-                if option_env!("LIGHTMAIL_TIMES").is_some() {
+                if option_env!("DENLOMAIL_TIMES").is_some() {
                     let missed = ((time - self.beaten) * 120.0).round() - 1.0;
                     if (1.0..12.0).contains(&missed) {
                         eprintln!("missed {missed}");
@@ -728,18 +728,20 @@ fn key_of(key: &WinitKey) -> Option<Key> {
 #[cfg(not(target_os = "android"))]
 pub struct Desktop {
     clipboard: Option<arboard::Clipboard>,
+    /// Opens an address or a file with the program the person chose for it.
+    pub open: fn(&str) -> bool,
 }
 
 #[cfg(not(target_os = "android"))]
 impl Default for Desktop {
     fn default() -> Self {
-        Desktop { clipboard: arboard::Clipboard::new().ok() }
+        Desktop { clipboard: arboard::Clipboard::new().ok(), open: browse }
     }
 }
 
 #[cfg(not(target_os = "android"))]
 impl Host for Desktop {
-    fn copy(&mut self, clip: &lightmail_pen::Clip) {
+    fn copy(&mut self, clip: &denlomail_pen::Clip) {
         if let Some(clipboard) = &mut self.clipboard {
             let _ = match &clip.html {
                 Some(html) => clipboard.set_html(html, Some(&clip.text)),
@@ -748,15 +750,15 @@ impl Host for Desktop {
         }
     }
 
-    fn paste(&mut self) -> Option<lightmail_pen::Clip> {
+    fn paste(&mut self) -> Option<denlomail_pen::Clip> {
         let clipboard = self.clipboard.as_mut()?;
         let html = clipboard.get().html().ok().filter(|h| !h.is_empty());
         let text = clipboard.get_text().unwrap_or_default();
-        (!text.is_empty() || html.is_some()).then_some(lightmail_pen::Clip { text, html })
+        (!text.is_empty() || html.is_some()).then_some(denlomail_pen::Clip { text, html })
     }
 
     fn browse(&mut self, address: &str) -> bool {
-        browse(address)
+        (self.open)(address)
     }
 }
 

@@ -1,7 +1,7 @@
 //! Shared by the tests; not every one uses all of it.
 #![allow(dead_code)]
 
-use lightmail_page::{Look, Page, Source};
+use denlomail_page::{Look, Page, Source};
 
 pub const SAMPLES: &[&str] = &[
     include_str!("../samples/shop.html"),

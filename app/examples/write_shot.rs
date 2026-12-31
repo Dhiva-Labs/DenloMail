@@ -1,9 +1,9 @@
 //! Temporary: draws the writing sheet with files, pictures and keys.
-use lightmail_app::seen::Seen;
-use lightmail_core::secrets::MemoryStore;
-use lightmail_core::tls::Tls;
-use lightmail_engine::Setup;
-use lightmail_kit::stage::{Key, Mods};
+use denlomail_app::seen::Seen;
+use denlomail_core::secrets::MemoryStore;
+use denlomail_core::tls::Tls;
+use denlomail_engine::Setup;
+use denlomail_kit::stage::{Key, Mods};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
@@ -42,7 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 seen.run(0.6);
             }
             "dark" => {
-                seen.stage.hear(lightmail_app::News::Dark(true));
+                seen.stage.hear(denlomail_app::News::Dark(true));
                 seen.run(0.5);
             }
             "wait" => seen.run(with.parse()?),

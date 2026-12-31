@@ -2,11 +2,11 @@
 //! own. The screen only ever copies finished tiles, so it never waits for one.
 
 use crate::News;
-use lightmail_kit::node::{Pointer, Touch, TouchKind};
-use lightmail_kit::paint::{Box2, Pane, PaneTile};
-use lightmail_kit::shell::Waker;
-use lightmail_kit::text::key_of;
-use lightmail_page::{Look, Page, Ready, Source};
+use denlomail_kit::node::{Pointer, Touch, TouchKind};
+use denlomail_kit::paint::{Box2, Pane, PaneTile};
+use denlomail_kit::shell::Waker;
+use denlomail_kit::text::key_of;
+use denlomail_page::{Look, Page, Ready, Source};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;

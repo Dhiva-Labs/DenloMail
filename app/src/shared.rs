@@ -4,12 +4,12 @@
 use crate::look::{Light, Look, Scheme};
 use crate::pictures::Pictures;
 use crate::present;
-use lightmail_core::imap_client::Role;
-use lightmail_core::labels::Label;
-use lightmail_core::proxy::{Proxy, Way};
-use lightmail_core::store::FolderInfo;
-use lightmail_engine::{AccountInfo, Command, Engine};
-use lightmail_pen::Pen;
+use denlomail_core::imap_client::Role;
+use denlomail_core::labels::Label;
+use denlomail_core::proxy::{Proxy, Way};
+use denlomail_core::store::FolderInfo;
+use denlomail_engine::{AccountInfo, Command, Engine};
+use denlomail_pen::Pen;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -213,12 +213,12 @@ pub struct Input {
 
 impl Input {
     pub fn new(key: &str) -> Self {
-        Input { pen: Rc::new(RefCell::new(Pen::line(""))), key: lightmail_kit::text::key_of(key) }
+        Input { pen: Rc::new(RefCell::new(Pen::line(""))), key: denlomail_kit::text::key_of(key) }
     }
 
     /// Shows dots instead of what is typed.
     pub fn secret(key: &str) -> Self {
-        Input { pen: Rc::new(RefCell::new(Pen::secret(""))), key: lightmail_kit::text::key_of(key) }
+        Input { pen: Rc::new(RefCell::new(Pen::secret(""))), key: denlomail_kit::text::key_of(key) }
     }
 
     pub fn text(&self) -> String {

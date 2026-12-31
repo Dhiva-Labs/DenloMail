@@ -7,14 +7,14 @@ use crate::look::{Light, Look, Scheme, say, tell, title};
 use crate::parts;
 use crate::present;
 use crate::shared::{Fetch, Input, Shared, UNDO_SEND};
-use lightmail_core::proxy::{Proxy, Way};
-use lightmail_core::store::Access;
-use lightmail_engine::{AccountInfo, Command, Event};
-use lightmail_kit::node::{El, Role, column, icon, row, scroll, space, stack};
-use lightmail_kit::stage::Cx;
-use lightmail_kit::text::{Side, key_of};
-use lightmail_kit::{Icon, Ink, icons};
-use lightmail_pen::Pen;
+use denlomail_core::proxy::{Proxy, Way};
+use denlomail_core::store::Access;
+use denlomail_engine::{AccountInfo, Command, Event};
+use denlomail_kit::node::{El, Role, column, icon, row, scroll, space, stack};
+use denlomail_kit::stage::Cx;
+use denlomail_kit::text::{Side, key_of};
+use denlomail_kit::{Icon, Ink, icons};
+use denlomail_pen::Pen;
 use proxy_form::{Ask, Form, segments};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -582,7 +582,7 @@ impl Settings {
 
     fn about(out: El<crate::Msg>, shared: &Shared, room: f32) -> El<crate::Msg> {
         let look = &shared.look;
-        let stored = match lightmail_core::Mail::data_folder() {
+        let stored = match denlomail_core::Mail::data_folder() {
             Ok(folder) if !shared.touch => format!("Stored in {}", folder.display()),
             _ => "Stored in the app's own space on this device.".into(),
         };
@@ -722,7 +722,7 @@ impl Settings {
                 // Nothing changes until the proxy that is entered has worked.
                 self.own.entry(email.clone()).or_insert_with(|| {
                     let mut form = Form::new(&email);
-                    form.update(proxy_form::Msg::Via(Some(lightmail_core::proxy::Via::Ssh)), cx);
+                    form.update(proxy_form::Msg::Via(Some(denlomail_core::proxy::Via::Ssh)), cx);
                     form
                 });
                 return;

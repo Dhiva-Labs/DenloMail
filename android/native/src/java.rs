@@ -1,13 +1,13 @@
 //! Both directions between Rust and `MainActivity`.
 
 use crate::{APP, News, Problem, say};
+use denlomail_kit::shell::Said;
+use denlomail_kit::stage::{Key, Typing};
+use denlomail_pen::Clip;
 use jni::errors::ThrowRuntimeExAndDefault;
 use jni::objects::{JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
 use jni::{Env, EnvUnowned, JavaVM, jni_sig, jni_str};
-use lightmail_kit::shell::Said;
-use lightmail_kit::stage::{Key, Typing};
-use lightmail_pen::Clip;
 
 /// Calls Java with the activity. An exception there becomes an error here.
 pub(crate) fn with_activity<T>(work: impl FnOnce(&mut Env, &JObject) -> Result<T, Problem>) -> Result<T, Problem> {
@@ -155,7 +155,7 @@ fn tell(said: Said<News>) {
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_typed<'l>(
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_typed<'l>(
     mut env: EnvUnowned<'l>,
     _activity: JObject<'l>,
     field: jlong,
@@ -173,7 +173,7 @@ extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_typed<'l>(
 
 /// The keys, as `Keys.java` counts them.
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_pressed<'l>(
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_pressed<'l>(
     _env: EnvUnowned<'l>,
     _activity: JObject<'l>,
     key: jint,
@@ -193,7 +193,7 @@ extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_pressed<'l>(
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_covered<'l>(
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_covered<'l>(
     _env: EnvUnowned<'l>,
     _activity: JObject<'l>,
     left: jint,
@@ -205,7 +205,7 @@ extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_covered<'l>(
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_night<'l>(
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_night<'l>(
     _env: EnvUnowned<'l>,
     _activity: JObject<'l>,
     dark: jboolean,
@@ -214,12 +214,12 @@ extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_night<'l>(
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_closing<'l>(_env: EnvUnowned<'l>, _activity: JObject<'l>) {
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_closing<'l>(_env: EnvUnowned<'l>, _activity: JObject<'l>) {
     tell(Said::Close);
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_filesPicked<'l>(
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_filesPicked<'l>(
     mut env: EnvUnowned<'l>,
     _activity: JObject<'l>,
     paths: JString<'l>,
@@ -228,7 +228,7 @@ extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_filesPicked<'l>(
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_dhivalabs_lightmail_MainActivity_mailto<'l>(
+extern "system" fn Java_com_dhivalabs_denlomail_MainActivity_mailto<'l>(
     mut env: EnvUnowned<'l>,
     _activity: JObject<'l>,
     address: JString<'l>,

@@ -5,13 +5,13 @@ use crate::look::{Look, say, tell};
 use crate::parts;
 use crate::present;
 use crate::shared::{Input, Shared};
-use lightmail_core::proxy::{Proxy, Via};
-use lightmail_engine::Event;
-use lightmail_kit::node::{El, Len, Role, column, icon, row, stack};
-use lightmail_kit::stage::{Cx, Keyboard};
-use lightmail_kit::text::{Side, key_of};
-use lightmail_kit::{Icon, icons};
-use lightmail_pen::Pen;
+use denlomail_core::proxy::{Proxy, Via};
+use denlomail_engine::Event;
+use denlomail_kit::node::{El, Len, Role, column, icon, row, stack};
+use denlomail_kit::stage::{Cx, Keyboard};
+use denlomail_kit::text::{Side, key_of};
+use denlomail_kit::{Icon, icons};
+use denlomail_pen::Pen;
 
 #[derive(Debug, Clone)]
 pub enum Msg {
@@ -52,7 +52,7 @@ pub struct Form {
 }
 
 /// What is in the fields, as a proxy.
-fn read(via: Via, server: &str, port: &str, user: &str, password: &str) -> lightmail_core::Result<Proxy> {
+fn read(via: Via, server: &str, port: &str, user: &str, password: &str) -> denlomail_core::Result<Proxy> {
     let port = port.trim();
     let proxy = Proxy {
         via,
@@ -170,7 +170,7 @@ impl Form {
         self.password.set("");
     }
 
-    fn read(&self) -> Option<lightmail_core::Result<Proxy>> {
+    fn read(&self) -> Option<denlomail_core::Result<Proxy>> {
         Some(read(self.via?, &self.server.text(), &self.port.text(), &self.user.text(), &self.password.text()))
     }
 

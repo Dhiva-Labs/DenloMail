@@ -11,7 +11,18 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, account: &str) -> Result<()>;
 }
 
-const SERVICE: &str = "lightmail";
+/// Where this person's passwords are kept. The folder is only for a package that
+/// can't reach the system's key store itself.
+pub fn open(data: &std::path::Path) -> Result<Box<dyn SecretStore>> {
+    #[cfg(target_os = "linux")]
+    if crate::sandbox::inside() {
+        return Ok(Box::new(crate::sandbox::PortalStore::new(data)));
+    }
+    let _ = data;
+    Ok(Box::new(SystemStore::open()?))
+}
+
+const SERVICE: &str = "denlomail";
 
 pub struct SystemStore(Arc<keyring_core::CredentialStore>);
 
@@ -134,7 +145,7 @@ mod tests {
     #[ignore = "uses the system's key store"]
     fn keeps_secrets_of_any_length() {
         let store = SystemStore::open().unwrap();
-        let account = "lightmail-test@example.com";
+        let account = "denlomail-test@example.com";
         for length in [5, PIECE - 1, PIECE, PIECE + 1, 3 * PIECE, 7] {
             let secret: String = "p\u{e4}ss-w\"rd".chars().cycle().take(length).collect();
             store.set(account, &secret).unwrap();

@@ -2,11 +2,11 @@
 //! that end when there is nothing left to do.
 
 use crate::{Event, Listener};
-use lightmail_core::pictures::{Key, Pictures, WEEK};
-use lightmail_core::proxy::Way;
-use lightmail_core::remote::{self, Got};
-use lightmail_core::store::Store;
-use lightmail_core::{Result, Ways};
+use denlomail_core::pictures::{Key, Pictures, WEEK};
+use denlomail_core::proxy::Way;
+use denlomail_core::remote::{self, Got};
+use denlomail_core::store::Store;
+use denlomail_core::{Result, Ways};
 use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};

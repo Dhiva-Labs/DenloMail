@@ -1,6 +1,6 @@
 //! Saving attachments where a person looks for them.
 
-use lightmail_core::parse::Attachment;
+use denlomail_core::parse::Attachment;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -55,7 +55,7 @@ pub fn save_new(folder: &Path, name: &str, content: &[u8]) -> std::io::Result<Pa
 }
 
 pub fn save_to_downloads(file: &Attachment, content: &[u8]) -> Result<String, String> {
-    let folder = dirs::download_dir().or_else(dirs::home_dir).ok_or("this system has no Downloads folder")?;
+    let folder = denlomail_core::sandbox::downloads().ok_or("this system has no Downloads folder")?;
     let path =
         save_new(&folder, &safe_name(&file.name), content).map_err(|e| format!("The file could not be saved: {e}"))?;
     Ok(format!("Saved as {}", path.display()))
@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn never_replaces_a_file() {
-        let folder = std::env::temp_dir().join(format!("lightmail-files-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("denlomail-files-{}", std::process::id()));
         for (content, name) in [("1", "a.txt"), ("2", "a (2).txt"), ("3", "a (3).txt")] {
             let path = save_new(&folder, "a.txt", content.as_bytes()).unwrap();
             assert_eq!(path.file_name().unwrap(), name);

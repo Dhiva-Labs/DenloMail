@@ -1,14 +1,14 @@
 //! The whole app against a real mail server (GreenMail), driven through its
 //! screens like a person would, only without a window. Run with
-//! LIGHTMAIL_GREENMAIL=/path/to/greenmail-standalone.jar cargo test -- --include-ignored
+//! DENLOMAIL_GREENMAIL=/path/to/greenmail-standalone.jar cargo test -- --include-ignored
 
-use lightmail_app::seen::Seen;
-use lightmail_core::imap_client::{self, Credential, Session};
-use lightmail_core::secrets::MemoryStore;
-use lightmail_core::tls::Tls;
-use lightmail_core::{Account, AuthKind, Server};
-use lightmail_engine::Setup;
-use lightmail_kit::stage::{Key, Mods};
+use denlomail_app::seen::Seen;
+use denlomail_core::imap_client::{self, Credential, Session};
+use denlomail_core::secrets::MemoryStore;
+use denlomail_core::tls::Tls;
+use denlomail_core::{Account, AuthKind, Server};
+use denlomail_engine::Setup;
+use denlomail_kit::stage::{Key, Mods};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -39,8 +39,8 @@ fn free_port() -> u16 {
 
 impl Post {
     fn start(name: &str) -> Self {
-        let jar = std::env::var("LIGHTMAIL_GREENMAIL").expect("LIGHTMAIL_GREENMAIL names the GreenMail jar");
-        let folder = std::env::temp_dir().join(format!("lightmail-whole-{name}-{}", std::process::id()));
+        let jar = std::env::var("DENLOMAIL_GREENMAIL").expect("DENLOMAIL_GREENMAIL names the GreenMail jar");
+        let folder = std::env::temp_dir().join(format!("denlomail-whole-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let (imap, smtp) = (free_port(), free_port());
         let child = Command::new("java")
@@ -116,7 +116,7 @@ impl Person {
         let end = Instant::now() + Duration::from_secs(25);
         while !check(self) {
             if Instant::now() > end {
-                let _ = self.0.save(&std::env::temp_dir().join("lightmail-whole-failed.png"));
+                let _ = self.0.save(&std::env::temp_dir().join("denlomail-whole-failed.png"));
                 let names: Vec<String> =
                     self.0.stage.named().iter().filter(|n| n.seen).map(|n| n.name.chars().take(40).collect()).collect();
                 panic!("never happened: {what}\n{names:#?}");
@@ -206,7 +206,7 @@ fn a_day_with_the_app() {
     p.waits_for("Unread, Sam Hill, Question");
     p.clicks("Unread, Garden Shop, Spring news");
     p.until("the designed mail is drawn", |p| {
-        p.0.stage.named().iter().any(|n| n.role == lightmail_kit::node::Role::Mail && n.name.contains("New things"))
+        p.0.stage.named().iter().any(|n| n.role == denlomail_kit::node::Role::Mail && n.name.contains("New things"))
     });
     p.until("the server knows it was read", |_| post.count(ME, "INBOX", "SEEN") == 1);
 
@@ -260,7 +260,7 @@ fn a_day_with_the_app() {
     let before = p.0.stage.painter.pixels[..400].to_vec();
     p.clicks("Rose and Pistachio");
     assert_ne!(before, p.0.stage.painter.pixels[..400]);
-    let store = lightmail_core::store::Store::open(&post.folder.join("mail/mail.db")).unwrap();
+    let store = denlomail_core::store::Store::open(&post.folder.join("mail/mail.db")).unwrap();
     p.until("the choice is kept", |_| store.setting("scheme").unwrap().as_deref() == Some("rose"));
 }
 

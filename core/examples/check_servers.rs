@@ -1,10 +1,10 @@
 //! Checks that the built-in servers answer, encrypted, with the sign-in method
 //! the app uses. Nobody signs in. Run: cargo run --example check_servers
 
-use lightmail_core::account::{Account, AuthKind};
-use lightmail_core::{imap_client, provider, tls::Tls};
+use denlomail_core::account::{Account, AuthKind};
+use denlomail_core::{imap_client, provider, tls::Tls};
 
-fn main() -> lightmail_core::Result<()> {
+fn main() -> denlomail_core::Result<()> {
     let tls = Tls::system()?;
     for (name, imap, smtp) in provider::known_servers() {
         let email = "check@example.com".to_owned();
@@ -23,7 +23,7 @@ fn main() -> lightmail_core::Result<()> {
             let methods = ["AUTH=XOAUTH2", "AUTH=PLAIN", "LOGINDISABLED", "IDLE", "CONDSTORE", "SPECIAL-USE"];
             Ok(methods.into_iter().filter(|m| can.has_str(m)).collect::<Vec<_>>().join(" "))
         });
-        let sending = lightmail_core::send::check(&account, &tls);
+        let sending = denlomail_core::send::check(&account, &tls);
         println!("{name}\n  {}: {}", account.imap.host, show(receiving));
         println!("  {}: {}", account.smtp.host, show(sending.map(|()| "answers".to_owned())));
     }
@@ -38,6 +38,6 @@ fn main() -> lightmail_core::Result<()> {
     Ok(())
 }
 
-fn show(result: lightmail_core::Result<String>) -> String {
+fn show(result: denlomail_core::Result<String>) -> String {
     result.unwrap_or_else(|e| format!("FAILED: {e}"))
 }

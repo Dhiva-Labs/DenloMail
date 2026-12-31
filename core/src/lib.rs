@@ -15,6 +15,7 @@ pub mod pictures;
 pub mod provider;
 pub mod proxy;
 pub mod remote;
+pub mod sandbox;
 pub mod secrets;
 pub mod send;
 mod ssh;

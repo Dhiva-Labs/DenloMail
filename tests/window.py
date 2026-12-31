@@ -5,7 +5,7 @@ says how much memory and processor time that takes. Needs no mail server.
 tests/window.py <data folder> <folder for pictures> [program]
 
 The data folder holds a mail.db; it is copied and never changed. With
-WINEPREFIX set, give "wine light-mail.exe" as the program.
+WINEPREFIX set, give "wine denlo-mail.exe" as the program.
 """
 import os, pathlib, shutil, subprocess, sys, tempfile, time
 
@@ -13,15 +13,15 @@ from screen import Screen, cpu, memory
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 data, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-program = sys.argv[3:] or [str(ROOT / "target/release/light-mail")]
+program = sys.argv[3:] or [str(ROOT / "target/release/denlo-mail")]
 wine = "WINEPREFIX" in os.environ
-own = pathlib.Path(tempfile.mkdtemp(prefix="lightmail-window-"))
+own = pathlib.Path(tempfile.mkdtemp(prefix="denlomail-window-"))
 shutil.copytree(data, own / "mail")
 out.mkdir(parents=True, exist_ok=True)
 
 screen = Screen(1440, 900)
 begun = time.monotonic()
-app = screen.run(program, LIGHTMAIL_DATA=("Z:" if wine else "") + str(own / "mail"), XDG_RUNTIME_DIR=str(own))
+app = screen.run(program, DENLOMAIL_DATA=("Z:" if wine else "") + str(own / "mail"), XDG_RUNTIME_DIR=str(own))
 try:
     screen.wait_for((300, 200, 300, 500), 40)
     print(f"first picture after {time.monotonic() - begun:.2f} s")
@@ -31,7 +31,7 @@ try:
         # Wine loses track of a window that others move. It has a title bar there.
         screen.x.XMoveResizeWindow = lambda *_: 0
         screen.shift = (4, 30)
-        found = subprocess.run(["pgrep", "-f", "light-mail.exe"], capture_output=True, text=True).stdout.split()
+        found = subprocess.run(["pgrep", "-f", "denlo-mail.exe"], capture_output=True, text=True).stdout.split()
         pid = max(map(int, found), key=lambda p: memory(p)["pss"])
     screen.focus()
     time.sleep(1)

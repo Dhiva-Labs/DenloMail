@@ -1504,6 +1504,155 @@ dependencies = [
 ]
 
 [[package]]
+name = "denlomail"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "denlomail-core",
+ "rpassword",
+]
+
+[[package]]
+name = "denlomail-android"
+version = "0.1.0"
+dependencies = [
+ "denlomail-app",
+ "denlomail-core",
+ "denlomail-engine",
+ "denlomail-kit",
+ "denlomail-pen",
+ "jni 0.22.5",
+ "rustls-platform-verifier",
+ "winit",
+]
+
+[[package]]
+name = "denlomail-app"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "denlomail-core",
+ "denlomail-engine",
+ "denlomail-kit",
+ "denlomail-page",
+ "denlomail-pen",
+ "dirs",
+ "image",
+ "parley",
+ "rfd",
+ "url",
+ "winit",
+ "winresource",
+]
+
+[[package]]
+name = "denlomail-bridge"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "denlomail-core",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "denlomail-core"
+version = "0.1.0"
+dependencies = [
+ "android-native-keyring-store",
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "dirs",
+ "getrandom 0.4.4",
+ "html5gum",
+ "image",
+ "imap",
+ "imap-proto",
+ "keyring-core",
+ "lettre",
+ "mail-parser",
+ "roxmltree",
+ "rusqlite",
+ "russh",
+ "rustls",
+ "rustls-platform-verifier",
+ "serde",
+ "serde_json",
+ "sha2",
+ "simple-dns",
+ "thiserror 2.0.27",
+ "tokio",
+ "ureq",
+ "url",
+ "windows-native-keyring-store",
+ "windows-sys 0.61.2",
+ "zbus 6.11.0",
+ "zbus-secret-service-keyring-store",
+]
+
+[[package]]
+name = "denlomail-engine"
+version = "0.1.0"
+dependencies = [
+ "denlomail-core",
+ "image",
+]
+
+[[package]]
+name = "denlomail-kit"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "accesskit_winit",
+ "arboard",
+ "bytemuck",
+ "denlomail-pen",
+ "kurbo",
+ "parlance",
+ "parley",
+ "rayon",
+ "softbuffer",
+ "vello_cpu 0.5.0",
+ "windows-sys 0.61.2",
+ "winit",
+]
+
+[[package]]
+name = "denlomail-page"
+version = "0.1.0"
+dependencies = [
+ "anyrender",
+ "anyrender_vello_cpu",
+ "base64 0.23.1",
+ "blitz-dom",
+ "blitz-paint",
+ "blitz-traits",
+ "hayro",
+ "html5ever",
+ "image",
+ "kurbo",
+ "parley",
+ "peniko",
+ "percent-encoding",
+ "png",
+ "stylo",
+ "url",
+]
+
+[[package]]
+name = "denlomail-pen"
+version = "0.1.0"
+dependencies = [
+ "html5gum",
+ "parley",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3154,153 +3303,6 @@ dependencies = [
  "pkg-config",
  "sqlite-wasm-rs",
  "vcpkg",
-]
-
-[[package]]
-name = "lightmail"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "lightmail-core",
- "rpassword",
-]
-
-[[package]]
-name = "lightmail-android"
-version = "0.1.0"
-dependencies = [
- "jni 0.22.5",
- "lightmail-app",
- "lightmail-core",
- "lightmail-engine",
- "lightmail-kit",
- "lightmail-pen",
- "rustls-platform-verifier",
- "winit",
-]
-
-[[package]]
-name = "lightmail-app"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "dirs",
- "image",
- "lightmail-core",
- "lightmail-engine",
- "lightmail-kit",
- "lightmail-page",
- "lightmail-pen",
- "parley",
- "rfd",
- "url",
- "winit",
- "winresource",
-]
-
-[[package]]
-name = "lightmail-bridge"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "lightmail-core",
- "rmcp",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "lightmail-core"
-version = "0.1.0"
-dependencies = [
- "android-native-keyring-store",
- "base64 0.23.1",
- "dirs",
- "getrandom 0.4.4",
- "html5gum",
- "image",
- "imap",
- "imap-proto",
- "keyring-core",
- "lettre",
- "mail-parser",
- "roxmltree",
- "rusqlite",
- "russh",
- "rustls",
- "rustls-platform-verifier",
- "serde",
- "serde_json",
- "sha2",
- "simple-dns",
- "thiserror 2.0.27",
- "tokio",
- "ureq",
- "url",
- "windows-native-keyring-store",
- "windows-sys 0.61.2",
- "zbus-secret-service-keyring-store",
-]
-
-[[package]]
-name = "lightmail-engine"
-version = "0.1.0"
-dependencies = [
- "image",
- "lightmail-core",
-]
-
-[[package]]
-name = "lightmail-kit"
-version = "0.1.0"
-dependencies = [
- "accesskit",
- "accesskit_winit",
- "arboard",
- "bytemuck",
- "kurbo",
- "lightmail-pen",
- "parlance",
- "parley",
- "rayon",
- "softbuffer",
- "vello_cpu 0.5.0",
- "windows-sys 0.61.2",
- "winit",
-]
-
-[[package]]
-name = "lightmail-page"
-version = "0.1.0"
-dependencies = [
- "anyrender",
- "anyrender_vello_cpu",
- "base64 0.23.1",
- "blitz-dom",
- "blitz-paint",
- "blitz-traits",
- "hayro",
- "html5ever",
- "image",
- "kurbo",
- "parley",
- "peniko",
- "percent-encoding",
- "png",
- "stylo",
- "url",
-]
-
-[[package]]
-name = "lightmail-pen"
-version = "0.1.0"
-dependencies = [
- "html5gum",
- "parley",
- "unicode-segmentation",
 ]
 
 [[package]]

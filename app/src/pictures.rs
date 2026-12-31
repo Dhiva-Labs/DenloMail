@@ -1,10 +1,10 @@
 //! Pictures on their way from the engine to the screen: asked for once, made
 //! small on a thread of their own, and forgotten when there are too many.
 
+use denlomail_engine::{Command, Engine};
+use denlomail_kit::paint::Picture;
+use denlomail_page::{Look, Page, Source};
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits};
-use lightmail_engine::{Command, Engine};
-use lightmail_kit::paint::Picture;
-use lightmail_page::{Look, Page, Source};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::Cursor;
@@ -177,7 +177,7 @@ fn run(jobs: Receiver<Job>, done: impl Fn(Made)) {
                 Made { key, wide, pixels }
             }
             Job::Pdf { key, wide, bytes } => {
-                let page = lightmail_page::pdf_picture(&bytes, wide.min(2000) as u16);
+                let page = denlomail_page::pdf_picture(&bytes, wide.min(2000) as u16);
                 Made { key, wide, pixels: page.map(|(w, h, pixels, _)| (w.into(), h.into(), pixels)) }
             }
         });
@@ -228,7 +228,7 @@ fn from_svg(bytes: &[u8], wide: u32) -> Option<(u32, u32, Vec<u8>)> {
         ink: [0, 0, 0, 255],
         paper: [255; 4],
         link: [0, 0, 0, 255],
-        family: lightmail_kit::text::FAMILY.into(),
+        family: denlomail_kit::text::FAMILY.into(),
         text_size: 15.0,
     };
     let mut page = Page::new(Source::Html(html), &look, parley::FontContext::new());

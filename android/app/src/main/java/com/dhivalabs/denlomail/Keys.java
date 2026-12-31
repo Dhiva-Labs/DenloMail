@@ -1,4 +1,4 @@
-package com.dhivalabs.lightmail;
+package com.dhivalabs.denlomail;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;

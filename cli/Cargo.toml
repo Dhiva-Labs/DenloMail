@@ -1,14 +1,18 @@
 [package]
-name = "lightmail"
+name = "denlomail"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 description = "Denlo Mail on the command line"
 
+[[bin]]
+name = "denlo-mail-cli"
+path = "src/main.rs"
+
 [dependencies]
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 clap = { version = "4.6", features = ["derive"] }
-lightmail-core = { path = "../core" }
+denlomail-core = { path = "../core" }
 rpassword = "8"

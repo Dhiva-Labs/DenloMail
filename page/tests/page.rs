@@ -3,7 +3,7 @@
 mod common;
 
 use common::{html, look};
-use lightmail_page::{Page, Source, clean};
+use denlomail_page::{Page, Source, clean};
 
 /// A red picture of the given size.
 fn png(width: u32, height: u32) -> Vec<u8> {
@@ -136,10 +136,10 @@ fn quoting_keeps_the_look_and_drops_what_acts() {
 fn pdf_pictures() {
     let pdf = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj \
                 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj trailer<</Root 1 0 R>>\n%%EOF";
-    let (width, height, rgba, pages) = lightmail_page::pdf_picture(pdf, 100).expect("a page");
+    let (width, height, rgba, pages) = denlomail_page::pdf_picture(pdf, 100).expect("a page");
     assert_eq!((width, height, pages), (100, 50, 1));
     assert_eq!(rgba.len(), 100 * 50 * 4);
     for cut in 0..pdf.len() {
-        lightmail_page::pdf_picture(&pdf[..cut], 100);
+        denlomail_page::pdf_picture(&pdf[..cut], 100);
     }
 }

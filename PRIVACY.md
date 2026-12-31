@@ -16,7 +16,9 @@ your own mail provider.
 ## Data stored on your device
 
 Kept in the app's own data folder: private app storage on Android,
-`%LOCALAPPDATA%\lightmail` on Windows and `~/.local/share/lightmail` on Linux.
+`%LOCALAPPDATA%\denlomail` on Windows and `~/.local/share/denlomail` on Linux.
+The Snap keeps it in `~/snap/denlo-mail/common/denlomail`, and Windows may keep
+the data of the Microsoft Store version in that app's own part of `%LOCALAPPDATA%`.
 
 - **Mail** (`mail.db`): the mails the app has fetched, with a search index, your
   folders and labels, and the names and addresses in those mails. The newest 500
@@ -38,6 +40,8 @@ left out of the system's cloud backup.
 Passwords and sign-in tokens, also those of proxies, are kept in your system's
 key store and never in the files above: the Android Keystore, the Windows
 Credential Manager, or the Secret Service (GNOME Keyring or KWallet) on Linux.
+A Snap can't reach that key store itself. There, they are in an encrypted file
+in the data folder, and the key to it comes from your desktop's key store.
 
 ## Network use
 
@@ -65,7 +69,8 @@ Denlo Mail connects to:
   it. When a proxy is in use, name lookups for a new account and for logos ask
   the public name servers 9.9.9.9 and 1.1.1.1 through that proxy.
 
-The app makes no other connections: no update checks and no usage reports.
+The app makes no other connections: no update checks and no usage reports. A
+store you install it from may update it, under that store's own policy.
 
 ## Labels
 
@@ -75,7 +80,7 @@ your device only.
 
 ## AI assistants
 
-On a computer, the separate program `lightmail-bridge` can let an AI assistant
+On a computer, the separate program `denlo-mail-bridge` can let an AI assistant
 on that same computer use your mail. It is off for every account until you
 allow it in Settings, where you choose between nothing, reading, and reading
 and saving drafts. It can never send mail. What an assistant reads goes to the

@@ -1,6 +1,6 @@
 //! Switching to encryption, against small made-up servers.
 
-use lightmail_core::{Account, AuthKind, Error, Security, Server, imap_client, tls::Tls};
+use denlomail_core::{Account, AuthKind, Error, Security, Server, imap_client, tls::Tls};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 

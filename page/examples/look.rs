@@ -4,7 +4,7 @@
 
 use std::time::Instant;
 
-use lightmail_page::{Look, Page, Source};
+use denlomail_page::{Look, Page, Source};
 
 fn pss() -> String {
     let all = std::fs::read_to_string("/proc/self/smaps_rollup").unwrap_or_default();

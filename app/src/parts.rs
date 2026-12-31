@@ -3,11 +3,11 @@
 use crate::look::{Look, SHADOW, say};
 use crate::present::{self, FileKind};
 use crate::shared::{Input, Shared};
-use lightmail_kit::node::{
+use denlomail_kit::node::{
     El, Field, FieldLook, Len, Pictures, Role, column, field, icon, picture, row, scroll, space, stack,
 };
-use lightmail_kit::text::{FAMILY, Side};
-use lightmail_kit::{Icon, Ink, icons, ink, thin};
+use denlomail_kit::text::{FAMILY, Side};
+use denlomail_kit::{Icon, Ink, icons, ink, thin};
 use std::rc::Rc;
 
 const RED: Ink = ink("#C63D2F");
@@ -31,7 +31,7 @@ const PEOPLE: [(Ink, Ink); 8] = [
 
 /// The main thing to do here.
 pub fn main_button<M: Clone>(look: &Look, sign: Option<Icon>, name: &str, then: M) -> El<M> {
-    let lit = lightmail_kit::node::blend(look.lead, if look.dark { WHITE } else { [0, 0, 0, 255] }, 0.07);
+    let lit = denlomail_kit::node::blend(look.lead, if look.dark { WHITE } else { [0, 0, 0, 255] }, 0.07);
     row()
         .justify(Side::Middle)
         .gap(8.0)
@@ -134,8 +134,8 @@ pub fn line<M>(look: &Look) -> El<M> {
     stack().wide().h(1.0).fill(look.line)
 }
 
-pub fn pen_look(look: &Look, size: f32, weight: f32) -> lightmail_pen::Look {
-    lightmail_pen::Look {
+pub fn pen_look(look: &Look, size: f32, weight: f32) -> denlomail_pen::Look {
+    denlomail_pen::Look {
         family: FAMILY.into(),
         size,
         line_height: 1.4,
@@ -298,7 +298,7 @@ pub fn label_chip<M>(look: &Look, name: &str, colour: u8, height: f32) -> El<M> 
         .round(height * 0.32)
         .gap(6.0)
         .most_wide(170.0)
-        .fill(lightmail_kit::node::blend(look.paper, ink, if look.dark { 0.3 } else { 0.14 }))
+        .fill(denlomail_kit::node::blend(look.paper, ink, if look.dark { 0.3 } else { 0.14 }))
         .with(stack().size(7.0, 7.0).round(3.5).fill(ink))
         .with(say(name, if height < 24.0 { 12.0 } else { 13.0 }, 600.0, look.ink).shrink())
 }
@@ -320,7 +320,7 @@ pub fn label_colours<M: Clone>(look: &Look, chosen: u8, then: impl Fn(u8) -> M) 
 pub struct Choice<M> {
     pub sign: Option<Icon>,
     /// The colour of its sign, when that means something.
-    pub ink: Option<lightmail_kit::Ink>,
+    pub ink: Option<denlomail_kit::Ink>,
     pub name: Rc<str>,
     pub note: Rc<str>,
     pub on: bool,
@@ -362,7 +362,7 @@ pub fn long_menu<M: Clone>(look: &Look, title: &str, width: f32, most: f32, item
     let heading = (!title.is_empty()).then(|| row().pads(10.0, 0.0).h(30.0).with(say(title, 12.0, 600.0, look.ink2)));
     column().w(width).pad(6.0).round(14.0).fill(look.paper).edge(look.line).shadow(SHADOW).blocks().maybe(heading).with(
         if all > most {
-            scroll(lightmail_kit::text::key_of(("menu", title)), look.paper, column().wide().with_all(lines)).h(most)
+            scroll(denlomail_kit::text::key_of(("menu", title)), look.paper, column().wide().with_all(lines)).h(most)
         } else {
             column().wide().with_all(lines)
         },
@@ -373,11 +373,11 @@ pub fn long_menu<M: Clone>(look: &Look, title: &str, width: f32, most: f32, item
 pub fn cover<M: Clone>(shade: u8, then: M) -> El<M> {
     let base = stack().wide().tall().blocks();
     let base = if shade > 0 { base.fill([16, 10, 24, shade]) } else { base };
-    base.on_click(then).no_focus().role(Role::None).pointer(lightmail_kit::node::Pointer::Arrow)
+    base.on_click(then).no_focus().role(Role::None).pointer(denlomail_kit::node::Pointer::Arrow)
 }
 
 /// Grey shapes where words will be.
 pub fn bone<M>(look: &Look, width: Len, height: f32, pulse: f32) -> El<M> {
-    let fade = lightmail_kit::node::blend(look.field, look.list, pulse * 0.6);
+    let fade = denlomail_kit::node::blend(look.field, look.list, pulse * 0.6);
     stack().width(width).h(height).round((height / 2.0).min(6.0)).fill(fade)
 }

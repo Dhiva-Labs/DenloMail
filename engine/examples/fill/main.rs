@@ -1,7 +1,7 @@
 //! Fills a mail folder with made-up mail, for looking at and measuring the
 //! window:
 //!
-//! cargo run -p lightmail-engine --example fill -- [folder] [rich | count]
+//! cargo run -p denlomail-engine --example fill -- [folder] [rich | count]
 //!
 //! `rich` (the default) starts the folder afresh with two accounts, designed
 //! mail, conversations, files and pictures, all of it readable offline. A
@@ -10,10 +10,10 @@
 mod art;
 mod rich;
 
-use lightmail_core::imap_client::{Folder, Role};
-use lightmail_core::parse::parse;
-use lightmail_core::store::{Flags, Incoming, Store};
-use lightmail_core::{Account, AuthKind, Security, Server};
+use denlomail_core::imap_client::{Folder, Role};
+use denlomail_core::parse::parse;
+use denlomail_core::store::{Flags, Incoming, Store};
+use denlomail_core::{Account, AuthKind, Security, Server};
 use std::path::{Path, PathBuf};
 
 fn now() -> i64 {
@@ -21,7 +21,7 @@ fn now() -> i64 {
 }
 
 /// An account whose server is nowhere, so nothing is ever sent or fetched.
-fn account(store: &mut Store, email: &str, name: &str) -> lightmail_core::Result<()> {
+fn account(store: &mut Store, email: &str, name: &str) -> denlomail_core::Result<()> {
     let nowhere = Server::new("127.0.0.1", 1, Security::Plain);
     store.save_account(&Account {
         email: email.into(),
@@ -62,7 +62,7 @@ const PEOPLE: [(&str, &str); 8] = [
 ];
 
 /// Many simple mails, for measuring.
-fn many(folder: &Path, count: u32) -> lightmail_core::Result<()> {
+fn many(folder: &Path, count: u32) -> denlomail_core::Result<()> {
     let mut store = Store::open(&folder.join("mail.db"))?;
     let email = "me@example.com";
     account(&mut store, email, "Me")?;
@@ -98,7 +98,7 @@ fn many(folder: &Path, count: u32) -> lightmail_core::Result<()> {
     Ok(())
 }
 
-fn main() -> lightmail_core::Result<()> {
+fn main() -> denlomail_core::Result<()> {
     let mut arguments: Vec<String> = std::env::args().skip(1).collect();
     let count = arguments.last().and_then(|a| a.parse::<u32>().ok());
     if count.is_some() || arguments.last().is_some_and(|a| a == "rich") {
@@ -106,7 +106,7 @@ fn main() -> lightmail_core::Result<()> {
     }
     let folder = arguments.first().map(PathBuf::from).unwrap_or_else(|| {
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-        home.join(".cache/lightmail-sample")
+        home.join(".cache/denlomail-sample")
     });
     match count {
         Some(count) => many(&folder, count),

@@ -1,7 +1,7 @@
 //! Pictures from the web, against a small server on this computer.
 
-use lightmail_core::proxy::{Route, Via};
-use lightmail_core::remote::{self, Got, allow_loopback_for_tests};
+use denlomail_core::proxy::{Route, Via};
+use denlomail_core::remote::{self, Got, allow_loopback_for_tests};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::Arc;

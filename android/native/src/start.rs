@@ -1,12 +1,12 @@
 //! Starts the mail app.
 
 use crate::{Phone, Problem, java};
-use lightmail_app::Outside;
-pub(crate) use lightmail_app::{News, say};
-use lightmail_core::dns;
-use lightmail_core::secrets::SystemStore;
-use lightmail_core::tls::Tls;
-use lightmail_engine::Setup;
+use denlomail_app::Outside;
+pub(crate) use denlomail_app::{News, say};
+use denlomail_core::dns;
+use denlomail_core::secrets::SystemStore;
+use denlomail_core::tls::Tls;
+use denlomail_engine::Setup;
 use winit::platform::android::activity::AndroidApp;
 
 pub(crate) fn start(app: AndroidApp) -> Result<(), Problem> {
@@ -24,11 +24,11 @@ pub(crate) fn start(app: AndroidApp) -> Result<(), Problem> {
         secrets: Box::new(SystemStore::open()?),
         tls: Tls::system()?,
         save: Box::new(|file, content| {
-            let name = lightmail_app::files::safe_name(&file.name);
+            let name = denlomail_app::files::safe_name(&file.name);
             java::save_to_downloads(&name, &file.kind, content).map_err(|e| format!("The file could not be saved: {e}"))
         }),
     };
-    lightmail_app::run(Outside {
+    denlomail_app::run(Outside {
         start: setup,
         touch: true,
         host: Box::new(Phone),

@@ -16,13 +16,13 @@ mod write;
 
 use crate::look::{Light, Scheme};
 use crate::shared::{Choices, Fetch, Shared, UNDO, Undo};
-use lightmail_core::MICROSOFT_ID;
-use lightmail_core::imap_client::Role;
-use lightmail_core::store::{List, Only, Store};
-use lightmail_engine::{Command, Engine, Event, Setup as Start};
-use lightmail_kit::node::{El, Touch};
-use lightmail_kit::shell::{Said, Setup as Window, Waker};
-use lightmail_kit::stage::{App, Cx, Host, Key, Mods};
+use denlomail_core::MICROSOFT_ID;
+use denlomail_core::imap_client::Role;
+use denlomail_core::store::{List, Only, Store};
+use denlomail_engine::{Command, Engine, Event, Setup as Start};
+use denlomail_kit::node::{El, Touch};
+use denlomail_kit::shell::{Said, Setup as Window, Waker};
+use denlomail_kit::stage::{App, Cx, Host, Key, Mods};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -209,7 +209,7 @@ pub enum Msg {
     Write(write::Msg),
 }
 
-pub struct LightMail {
+pub struct DenloMail {
     pub shared: Shared,
     screen: Screen,
     inbox: inbox::Inbox,
@@ -231,8 +231,8 @@ pub struct LightMail {
 }
 
 /// What was chosen before, from the store.
-fn choices(store: &Store) -> lightmail_core::Result<Choices> {
-    let word = |key: &str| -> lightmail_core::Result<String> { Ok(store.setting(key)?.unwrap_or_default()) };
+fn choices(store: &Store) -> denlomail_core::Result<Choices> {
+    let word = |key: &str| -> denlomail_core::Result<String> { Ok(store.setting(key)?.unwrap_or_default()) };
     Ok(Choices {
         scheme: Scheme::from_word(&word("scheme")?),
         light: Light::from_word(&word("light")?),
@@ -247,7 +247,7 @@ fn choices(store: &Store) -> lightmail_core::Result<Choices> {
 
 /// For the title bar and the list of windows, where the system shows it.
 fn picture_of_the_app() -> Option<(u32, u32, Vec<u8>)> {
-    let picture = image::load_from_memory(include_bytes!("../../packaging/linux/lightmail.png")).ok()?.into_rgba8();
+    let picture = image::load_from_memory(include_bytes!("../../packaging/linux/denlomail.png")).ok()?.into_rgba8();
     Some((picture.width(), picture.height(), picture.into_raw()))
 }
 
@@ -258,7 +258,7 @@ pub fn run(outside: Outside) -> Result<(), Problem> {
     drop(store);
     let window = Window {
         title: "Denlo Mail".into(),
-        id: "lightmail".into(),
+        id: "denlomail".into(),
         size: (1360.0, 860.0),
         least: (360.0, 480.0),
         touch: outside.touch,
@@ -267,17 +267,17 @@ pub fn run(outside: Outside) -> Result<(), Problem> {
         android: outside.android,
     };
     let (start, touch, pick_files) = (outside.start, outside.touch, outside.pick_files);
-    let make = move |waker: Waker<News>| -> Result<LightMail, Problem> {
+    let make = move |waker: Waker<News>| -> Result<DenloMail, Problem> {
         let teller = waker.clone();
         let _ = WAKER.set(Box::new(move |said| teller.say(said)));
-        LightMail::new(start, choices, pick_files, touch, waker)
+        DenloMail::new(start, choices, pick_files, touch, waker)
     };
-    let app = lightmail_kit::shell::run(window, outside.host, make, News::Dark)?;
+    let app = denlomail_kit::shell::run(window, outside.host, make, News::Dark)?;
     app.shared.engine.finish(FINISH);
     Ok(())
 }
 
-impl LightMail {
+impl DenloMail {
     fn new(
         start: Start,
         choices: Choices,
@@ -290,7 +290,7 @@ impl LightMail {
         let teller = waker.clone();
         let pictures = pictures::Pictures::new(engine.clone(), move |made| teller.tell(News::Picture(made)));
         let shared = Shared::new(engine, choices, pictures, pick_files, touch);
-        let mut app = LightMail {
+        let mut app = DenloMail {
             inbox: inbox::Inbox::new(),
             mail: mail::Reader::default(),
             shared,
@@ -400,7 +400,7 @@ impl LightMail {
                 .find(|(k, _)| k.eq_ignore_ascii_case(name))
                 .map(|(_, v)| v.into_owned())
         };
-        let draft = lightmail_core::send::Draft {
+        let draft = denlomail_core::send::Draft {
             to,
             cc: find("cc").unwrap_or_default(),
             subject: find("subject").unwrap_or_default(),
@@ -519,7 +519,7 @@ fn percent(text: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-impl App for LightMail {
+impl App for DenloMail {
     type Msg = Msg;
     type News = News;
 
@@ -528,14 +528,15 @@ impl App for LightMail {
         self.shared.scale = cx.scale;
         self.shared.narrow = cx.size.0 < 760.0;
         self.shared.pictures.next_turn(cx.now());
-        let look = &self.shared.look;
-        if self.shared.touch && self.bars != Some(look.dark) {
-            self.bars = Some(look.dark);
-            cx.title(if look.dark { "bars:light" } else { "bars:dark" });
+        let dark = self.is_dark_at_the_top();
+        if self.shared.touch && self.bars != Some(dark) {
+            self.bars = Some(dark);
+            cx.title(if dark { "bars:light" } else { "bars:dark" });
         }
+        let look = &self.shared.look;
         cx.memory.ring = look.focus;
         cx.memory.back = look.list;
-        cx.memory.bar_ink = lightmail_kit::thin(look.ink, 90);
+        cx.memory.bar_ink = denlomail_kit::thin(look.ink, 90);
         let screen = self.main_view(cx);
         if self.shared.pictures.fades() {
             cx.memory.again();
@@ -614,13 +615,13 @@ impl App for LightMail {
             }
             Msg::Star(ids, on) => {
                 self.above = None;
-                self.inbox.mark(&ids, |line| line.flags = line.flags.with(lightmail_core::store::Flags::FLAGGED, on));
+                self.inbox.mark(&ids, |line| line.flags = line.flags.with(denlomail_core::store::Flags::FLAGGED, on));
                 self.mail.star(&ids, on);
                 self.shared.engine.send(Command::StarAll(ids, on));
             }
             Msg::Seen(ids, on) => {
                 self.above = None;
-                self.inbox.mark(&ids, |line| line.flags = line.flags.with(lightmail_core::store::Flags::SEEN, on));
+                self.inbox.mark(&ids, |line| line.flags = line.flags.with(denlomail_core::store::Flags::SEEN, on));
                 if !on && self.mail.shows_any(&ids) {
                     self.close_mail(cx);
                 }
@@ -935,7 +936,15 @@ impl App for LightMail {
     }
 }
 
-impl LightMail {
+impl DenloMail {
+    /// Whether what lies below a phone's clock and battery signs is dark.
+    fn is_dark_at_the_top(&self) -> bool {
+        let look = &self.shared.look;
+        let side = !self.ready || self.screen == Screen::Setup || self.above == Some(Above::Side);
+        let [r, g, b, _] = if side { look.side } else { look.list };
+        299 * u32::from(r) + 587 * u32::from(g) + 114 * u32::from(b) < 128_000
+    }
+
     /// Does something with the conversation that is open.
     fn with_open(&mut self, cx: &mut Cx<Msg>, make: impl FnOnce(Vec<i64>, bool) -> Msg) -> bool {
         let Some(id) = self.mail.open_id() else { return false };
@@ -950,7 +959,7 @@ impl LightMail {
 /// The app without a window, for tests and for looking at its screens.
 pub mod seen {
     use super::*;
-    use lightmail_kit::stage::Stage;
+    use denlomail_kit::stage::Stage;
     use std::sync::Mutex;
     use std::sync::mpsc::{Receiver, channel};
     use std::time::Instant;
@@ -960,9 +969,9 @@ pub mod seen {
     pub struct Nobody;
 
     impl Host for Nobody {
-        fn copy(&mut self, _clip: &lightmail_pen::Clip) {}
+        fn copy(&mut self, _clip: &denlomail_pen::Clip) {}
 
-        fn paste(&mut self) -> Option<lightmail_pen::Clip> {
+        fn paste(&mut self) -> Option<denlomail_pen::Clip> {
             None
         }
 
@@ -972,7 +981,7 @@ pub mod seen {
     }
 
     pub struct Seen {
-        pub stage: Stage<LightMail>,
+        pub stage: Stage<DenloMail>,
         said: Receiver<Said<News>>,
         start: Instant,
     }
@@ -987,7 +996,7 @@ pub mod seen {
             let waker = Waker::new(move |said| {
                 let _ = sender.lock().unwrap_or_else(|e| e.into_inner()).send(said);
             });
-            let app = LightMail::new(start, choices, Box::new(|| {}), touch, waker)?;
+            let app = DenloMail::new(start, choices, Box::new(|| {}), touch, waker)?;
             let mut stage = Stage::new(app, Box::new(Nobody), touch);
             stage.resize(width, height, scale);
             Ok(Seen { stage, said, start: Instant::now() })
@@ -1058,5 +1067,41 @@ pub mod seen {
             let picture = image::RgbaImage::from_raw(w, h, painter.pixels.clone()).ok_or("no frame yet")?;
             Ok(picture.save(path)?)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use denlomail_core::secrets::MemoryStore;
+    use denlomail_core::tls::Tls;
+    use denlomail_engine::Setup;
+
+    #[test]
+    fn a_phones_clock_can_be_read_on_every_screen() {
+        let data = std::env::temp_dir().join(format!("denlomail-bars-{}", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        let start = Setup {
+            data: data.clone(),
+            secrets: Box::new(MemoryStore::default()),
+            tls: Tls::system().unwrap(),
+            save: Box::new(|_, _| Ok(String::new())),
+        };
+        let mut seen = seen::Seen::new(start, true, 363.0, 800.0, 1.0).unwrap();
+        // Without an account it begins on the dark side colour.
+        seen.run(0.6);
+        assert!(seen.stage.app.screen == Screen::Setup);
+        assert_eq!(seen.stage.app.bars, Some(true));
+        let mut then = |change: fn(&mut DenloMail), dark: bool| {
+            change(&mut seen.stage.app);
+            seen.stage.touch_up();
+            seen.run(0.1);
+            assert_eq!(seen.stage.app.bars, Some(dark));
+        };
+        then(|app| app.screen = Screen::Mail, false);
+        then(|app| app.above = Some(Above::Side), true);
+        then(|app| app.above = None, false);
+        drop(seen);
+        let _ = std::fs::remove_dir_all(&data);
     }
 }

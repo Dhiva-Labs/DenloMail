@@ -1,4 +1,4 @@
-/* Light mail design tokens. Colour tokens for the four systems are generated from themes.py and placed below. */
+/* Denlo Mail design tokens. Colour tokens for the four systems are generated from themes.py and placed below. */
 :root{
   --font:"Instrument Sans","Segoe UI Variable Text","SF Pro Text","Roboto","Noto Sans",sans-serif;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s12:48px;

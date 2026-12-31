@@ -266,7 +266,7 @@ mod tests {
     }
 
     fn file(name: &str) -> (std::path::PathBuf, Pictures) {
-        let folder = std::env::temp_dir().join(format!("lightmail-pictures-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("denlomail-pictures-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         let pictures = Pictures::open(&folder.join("pictures.db")).unwrap();
         (folder, pictures)
@@ -274,7 +274,7 @@ mod tests {
 
     #[test]
     fn clearing_leaves_nothing() {
-        let folder = std::env::temp_dir().join(format!("lightmail-clear-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("denlomail-clear-{}", std::process::id()));
         let file = folder.join("pictures.db");
         let pictures = Pictures::open(&file).unwrap();
         pictures.put("web:one", b"the bytes of a picture").unwrap();
