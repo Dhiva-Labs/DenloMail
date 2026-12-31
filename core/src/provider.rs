@@ -30,7 +30,31 @@ struct Known {
     help_url: Option<&'static str>,
 }
 
+/// Providers that no mail app of another maker can reach.
+struct Closed {
+    domains: &'static [&'static str],
+    mx: &'static [&'static str],
+    why: &'static str,
+}
+
+static CLOSED: &[Closed] = &[
+    Closed {
+        domains: &["proton.me", "protonmail.com", "pm.me"],
+        mx: &["protonmail.ch"],
+        why: "Proton Mail lets other mail apps in only through its paid Bridge program, which Denlo Mail doesn't work with yet",
+    },
+    Closed {
+        domains: &["tuta.com", "tutanota.com", "tutanota.de", "tutamail.com", "tuta.io", "keemail.me"],
+        mx: &["tutanota.de"],
+        why: "Tuta doesn't let other mail apps in, so its mail can only be read in Tuta's own apps",
+    },
+];
+
 const APP_PASSWORD: &str = "Create an app password there once and use it here. Your normal password won't work.";
+const GOOGLE: &str = "Turn on 2-Step Verification at Google first. Then create an app password there once and use it here. Your normal password won't work.";
+const APPLE: &str = "Create an app-specific password there, under Sign-In and Security, and use it here. Your normal password won't work.";
+const ZOHO: &str = "Turn on IMAP in Zoho's settings first; new free accounts don't have it. With two-step sign-in, use an app password.";
+const IMAP_IS_OFF: &str = "IMAP is off at first. Turn it on in your mailbox under Settings, POP3 and IMAP. With two-step sign-in, use an app password.";
 
 use Security::{StartTls, Tls};
 
@@ -65,8 +89,219 @@ static KNOWN: &[Known] = &[
         smtp: ("smtp.gmail.com", 465, Tls),
         auth: AuthKind::Password,
         server_files_sent: true,
-        hint: Some(APP_PASSWORD),
+        hint: Some(GOOGLE),
         help_url: Some("https://myaccount.google.com/apppasswords"),
+    },
+    Known {
+        name: "AOL",
+        domains: &["aol.com", "aim.com"],
+        mx: &[],
+        imap: ("imap.aol.com", 993, Tls),
+        smtp: ("smtp.aol.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(APP_PASSWORD),
+        help_url: Some("https://login.aol.com/account/security"),
+    },
+    Known {
+        name: "Yahoo",
+        domains: &["yahoo.com", "ymail.com", "rocketmail.com"],
+        mx: &["yahoodns.net", "mail.yahoo.com"],
+        imap: ("imap.mail.yahoo.com", 993, Tls),
+        smtp: ("smtp.mail.yahoo.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(APP_PASSWORD),
+        help_url: Some("https://login.yahoo.com/account/security"),
+    },
+    Known {
+        name: "iCloud",
+        domains: &["icloud.com", "me.com", "mac.com"],
+        mx: &["icloud.com"],
+        imap: ("imap.mail.me.com", 993, Tls),
+        smtp: ("smtp.mail.me.com", 587, StartTls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(APPLE),
+        help_url: Some("https://account.apple.com"),
+    },
+    Known {
+        name: "Fastmail",
+        domains: &["fastmail.com", "fastmail.fm"],
+        mx: &["messagingengine.com"],
+        imap: ("imap.fastmail.com", 993, Tls),
+        smtp: ("smtp.fastmail.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(APP_PASSWORD),
+        help_url: Some("https://app.fastmail.com/settings/security"),
+    },
+    Known {
+        name: "Zoho Mail",
+        domains: &["zoho.com", "zohomail.com"],
+        mx: &[],
+        imap: ("imap.zoho.com", 993, Tls),
+        smtp: ("smtp.zoho.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(ZOHO),
+        help_url: Some("https://www.zoho.com/mail/help/imap-access.html"),
+    },
+    Known {
+        name: "Zoho Mail",
+        domains: &[],
+        mx: &["zoho.com"],
+        imap: ("imappro.zoho.com", 993, Tls),
+        smtp: ("smtppro.zoho.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(ZOHO),
+        help_url: Some("https://www.zoho.com/mail/help/imap-access.html"),
+    },
+    Known {
+        name: "Zoho Mail",
+        domains: &["zohomail.in"],
+        mx: &[],
+        imap: ("imap.zoho.in", 993, Tls),
+        smtp: ("smtp.zoho.in", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(ZOHO),
+        help_url: Some("https://www.zoho.com/mail/help/imap-access.html"),
+    },
+    Known {
+        name: "Zoho Mail",
+        domains: &[],
+        mx: &["zoho.in"],
+        imap: ("imappro.zoho.in", 993, Tls),
+        smtp: ("smtppro.zoho.in", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(ZOHO),
+        help_url: Some("https://www.zoho.com/mail/help/imap-access.html"),
+    },
+    Known {
+        name: "Zoho Mail",
+        domains: &["zohomail.eu"],
+        mx: &[],
+        imap: ("imap.zoho.eu", 993, Tls),
+        smtp: ("smtp.zoho.eu", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(ZOHO),
+        help_url: Some("https://www.zoho.com/mail/help/imap-access.html"),
+    },
+    Known {
+        name: "Zoho Mail",
+        domains: &[],
+        mx: &["zoho.eu"],
+        imap: ("imappro.zoho.eu", 993, Tls),
+        smtp: ("smtppro.zoho.eu", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(ZOHO),
+        help_url: Some("https://www.zoho.com/mail/help/imap-access.html"),
+    },
+    Known {
+        name: "Yandex",
+        domains: &["yandex.com", "yandex.ru", "ya.ru"],
+        mx: &["yandex.net", "yandex.ru"],
+        imap: ("imap.yandex.com", 993, Tls),
+        smtp: ("smtp.yandex.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(
+            "Allow IMAP and app passwords in the mailbox under Settings, Email clients. Then create an app password and use it here.",
+        ),
+        help_url: Some("https://id.yandex.com/security/app-passwords"),
+    },
+    Known {
+        name: "Mail.ru",
+        domains: &["mail.ru", "bk.ru", "inbox.ru", "list.ru"],
+        mx: &["mail.ru"],
+        imap: ("imap.mail.ru", 993, Tls),
+        smtp: ("smtp.mail.ru", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(APP_PASSWORD),
+        help_url: Some("https://account.mail.ru/user/2-step-auth/passwords/"),
+    },
+    Known {
+        name: "GMX",
+        domains: &["gmx.net", "gmx.de", "gmx.at", "gmx.ch"],
+        mx: &["gmx.net"],
+        imap: ("imap.gmx.net", 993, Tls),
+        smtp: ("mail.gmx.net", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(IMAP_IS_OFF),
+        help_url: Some("https://hilfe.gmx.net/pop-imap/einschalten.html"),
+    },
+    Known {
+        name: "GMX",
+        domains: &["gmx.com", "gmx.us", "gmx.co.uk"],
+        mx: &[],
+        imap: ("imap.gmx.com", 993, Tls),
+        smtp: ("mail.gmx.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(IMAP_IS_OFF),
+        help_url: Some("https://support.gmx.com/pop-imap/toggle.html"),
+    },
+    Known {
+        name: "WEB.DE",
+        domains: &["web.de"],
+        mx: &[],
+        imap: ("imap.web.de", 993, Tls),
+        smtp: ("smtp.web.de", 587, StartTls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: Some(IMAP_IS_OFF),
+        help_url: Some("https://hilfe.web.de/pop-imap/einschalten.html"),
+    },
+    Known {
+        name: "Titan",
+        domains: &[],
+        mx: &["titan.email"],
+        imap: ("imap.titan.email", 993, Tls),
+        smtp: ("smtp.titan.email", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: None,
+        help_url: None,
+    },
+    Known {
+        name: "Namecheap",
+        domains: &[],
+        mx: &["privateemail.com"],
+        imap: ("mail.privateemail.com", 993, Tls),
+        smtp: ("mail.privateemail.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: None,
+        help_url: None,
+    },
+    Known {
+        name: "GoDaddy",
+        domains: &[],
+        mx: &["secureserver.net"],
+        imap: ("imap.secureserver.net", 993, Tls),
+        smtp: ("smtpout.secureserver.net", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: None,
+        help_url: None,
+    },
+    Known {
+        name: "Rediffmail Pro",
+        domains: &[],
+        mx: &["rediffmailpro.com"],
+        imap: ("imap.rediffmailpro.com", 993, Tls),
+        smtp: ("smtp.rediffmailpro.com", 465, Tls),
+        auth: AuthKind::Password,
+        server_files_sent: false,
+        hint: None,
+        help_url: None,
     },
     Known {
         name: "Hostinger",
@@ -114,10 +349,13 @@ fn by_domain(domain: &str) -> Option<&'static Known> {
     KNOWN.iter().find(|k| k.domains.contains(&domain))
 }
 
-fn by_mail_host(host: &str) -> Option<&'static Known> {
+fn is_below(host: &str, end: &str) -> bool {
     let host = host.trim_end_matches('.').to_lowercase();
-    let ends_with = |end: &str| host == end || host.strip_suffix(end).is_some_and(|h| h.ends_with('.'));
-    KNOWN.iter().find(|k| k.mx.iter().any(|end| ends_with(end)))
+    host == end || host.strip_suffix(end).is_some_and(|h| h.ends_with('.'))
+}
+
+fn by_mail_host(host: &str) -> Option<&'static Known> {
+    KNOWN.iter().find(|k| k.mx.iter().any(|end| is_below(host, end)))
 }
 
 /// Finds the servers for `email`: the built-in list first, then where the
@@ -129,9 +367,16 @@ pub fn find(email: &str, route: Option<&Route>) -> Result<Found> {
     if let Some(known) = by_domain(&domain) {
         return Ok(known.account(email));
     }
+    if let Some(closed) = CLOSED.iter().find(|c| c.domains.contains(&domain.as_str())) {
+        return Err(Error::Closed(closed.why));
+    }
     let mail_hosts = dns::mail_hosts(&domain, route).unwrap_or_default();
     if let Some(known) = mail_hosts.iter().find_map(|host| by_mail_host(host)) {
         return Ok(known.account(email));
+    }
+    let delivers_to = |c: &&Closed| c.mx.iter().any(|end| mail_hosts.iter().any(|host| is_below(host, end)));
+    if let Some(closed) = CLOSED.iter().find(delivers_to) {
+        return Err(Error::Closed(closed.why));
     }
     match autoconfig::look_up(email, &domain, route) {
         Some(account) => Ok(Found { account, service: domain, hint: None, help_url: None }),
@@ -158,8 +403,30 @@ mod tests {
         assert_eq!(name("ASPMX.L.GOOGLE.COM"), Some("Gmail"));
         assert_eq!(name("shop-com.mail.protection.outlook.com"), Some("Microsoft 365"));
         assert_eq!(name("hotmail-com.olc.protection.outlook.com"), Some("Outlook"));
+        assert_eq!(name("mx-apac.mail.gm0.yahoodns.net"), Some("Yahoo"));
+        assert_eq!(name("europe.mta.mail.yahoo.com"), Some("Yahoo"));
+        assert_eq!(name("mx01.mail.icloud.com"), Some("iCloud"));
+        assert_eq!(name("in1-smtp.messagingengine.com"), Some("Fastmail"));
+        assert_eq!(name("mx.zoho.in"), Some("Zoho Mail"));
+        assert_eq!(name("mx1.titan.email"), Some("Titan"));
         assert_eq!(name("mx.nothostinger.com"), None);
         assert_eq!(name("mx.hostinger.com.evil.example"), None);
+    }
+
+    #[test]
+    fn a_closed_provider_is_named_instead_of_asking_for_servers() {
+        for address in ["me@proton.me", "me@Tuta.com"] {
+            assert!(matches!(find(address, None), Err(Error::Closed(_))), "{address}");
+        }
+    }
+
+    #[test]
+    fn a_provider_with_app_passwords_says_where_to_make_one() {
+        for address in ["a@gmail.com", "a@yahoo.com", "a@aol.com", "a@icloud.com", "a@fastmail.com", "a@mail.ru"] {
+            let found = find(address, None).unwrap();
+            assert!(found.hint.is_some_and(|hint| hint.contains("password")), "{address}");
+            assert!(found.help_url.is_some_and(|url| url.starts_with("https://")), "{address}");
+        }
     }
 
     #[test]

@@ -7,6 +7,9 @@ pub enum Error {
     /// Something the person can fix: a wrong address, a missing setting.
     #[error("{0}")]
     Invalid(String),
+    /// A provider that lets no other mail app in, with the reason.
+    #[error("{0}")]
+    Closed(&'static str),
     /// The server refused the password or token.
     #[error("sign-in was refused: {0}")]
     SignIn(String),

@@ -13,6 +13,10 @@ use std::net::{TcpListener, TcpStream};
 use std::time::{Duration, Instant};
 use url::Url;
 
+/// The public id of Denlo Mail's registration at Microsoft. It is no secret: it
+/// only says which app asks. Someone who builds the app can set another one.
+pub const REGISTERED: &str = "";
+
 #[derive(Debug, Clone)]
 pub struct App {
     pub client_id: String,

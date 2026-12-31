@@ -18,6 +18,7 @@ use crate::look::{Light, Scheme};
 use crate::shared::{Choices, Fetch, Shared, UNDO, Undo};
 use denlomail_core::MICROSOFT_ID;
 use denlomail_core::imap_client::Role;
+use denlomail_core::oauth::REGISTERED;
 use denlomail_core::store::{List, Only, Store};
 use denlomail_engine::{Command, Engine, Event, Setup as Start};
 use denlomail_kit::node::{El, Touch};
@@ -240,7 +241,7 @@ fn choices(store: &Store) -> denlomail_core::Result<Choices> {
         fetch: Fetch::from_word(&word("pictures")?),
         threads: word("threads")? != "false",
         signature: word("signature")?,
-        has_microsoft_id: !word(MICROSOFT_ID)?.is_empty(),
+        has_microsoft_id: !REGISTERED.is_empty() || !word(MICROSOFT_ID)?.is_empty(),
         unfinished: word(write::UNFINISHED)?,
     })
 }

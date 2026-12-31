@@ -508,12 +508,12 @@ impl Setup {
                         cx.memory.set_focus(Some(self.inputs.name.key));
                     }
                     // A typing mistake needs another try, an unknown domain its servers.
-                    Err(text) => match split_address(&self.inputs.address.text()) {
-                        Ok(_) => {
+                    Err(not) => match split_address(&self.inputs.address.text()) {
+                        Ok(_) if not.by_hand => {
                             self.step = Step::ByHand;
                             cx.memory.set_focus(Some(self.inputs.receiving.key));
                         }
-                        Err(_) => self.trouble = Some(text.clone()),
+                        _ => self.trouble = Some(not.why.clone()),
                     },
                 }
             }

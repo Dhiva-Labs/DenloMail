@@ -142,6 +142,14 @@ pub struct AccountInfo {
     pub unread: u32,
 }
 
+/// Why no servers were found for an address.
+#[derive(Debug, Clone)]
+pub struct NotFound {
+    pub why: String,
+    /// Whether it makes sense to ask for the servers.
+    pub by_hand: bool,
+}
+
 #[derive(Debug, Clone)]
 pub enum Event {
     Accounts(Vec<AccountInfo>),
@@ -172,7 +180,7 @@ pub enum Event {
     Syncing(bool),
     /// Every account was brought up to date, at this time (seconds since 1970).
     Synced(i64),
-    Found(std::result::Result<Box<Found>, String>),
+    Found(std::result::Result<Box<Found>, NotFound>),
     /// The page to open for "Sign in with Microsoft".
     Browser(String),
     Added(std::result::Result<String, String>),
@@ -431,14 +439,17 @@ impl Worker {
 
     fn work(&mut self, command: Command) -> Result<()> {
         let tell = self.tell.clone();
-        let said = |e: denlomail_core::Error| e.to_string();
+        let said = |e: Error| e.to_string();
         match command {
             // Answered by the reader or by `run`.
             Command::Show(..) | Command::Open(_) | Command::People(_) => {}
             Command::Later(..) | Command::Undo(_) | Command::Stop => {}
             Command::Reconnect => self.mail.close_connections(),
             Command::Sync => self.sync(),
-            Command::Find(email) => tell(Event::Found(self.mail.find(&email).map(Box::new).map_err(said))),
+            Command::Find(email) => {
+                let not = |e| NotFound { by_hand: !matches!(e, Error::Closed(_)), why: said(e) };
+                tell(Event::Found(self.mail.find(&email).map(Box::new).map_err(not)));
+            }
             Command::AddWithPassword(account, password) => {
                 let result = self.mail.add_with_password(&account, &password);
                 self.added(account.email, result);

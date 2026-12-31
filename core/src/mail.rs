@@ -3,7 +3,7 @@
 use crate::account::{Account, AuthKind};
 use crate::error::{Error, Result, invalid};
 use crate::imap_client::{self, Credential, Role, Session};
-use crate::oauth::{self, App, SignIn, Tokens};
+use crate::oauth::{self, App, REGISTERED, SignIn, Tokens};
 use crate::parse;
 use crate::pictures::Pictures;
 use crate::provider::{self, Found};
@@ -112,7 +112,8 @@ impl Mail {
 
     /// The public id of the app's registration at Microsoft.
     pub fn microsoft_app(&self) -> Result<App> {
-        Ok(App::microsoft(self.store.setting(MICROSOFT_ID)?.unwrap_or_default()))
+        let own = self.store.setting(MICROSOFT_ID)?.filter(|id| !id.trim().is_empty());
+        Ok(App::microsoft(own.unwrap_or_else(|| REGISTERED.into())))
     }
 
     pub fn set_microsoft_id(&self, id: &str) -> Result<()> {
