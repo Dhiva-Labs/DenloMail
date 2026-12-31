@@ -6,7 +6,7 @@ A light, quick mail app for Android, Windows and Linux, with one shared core in 
 
 ![Denlo Mail on a computer](docs/pictures/computer.png)
 
-![Denlo Mail on a phone, in four of its looks](docs/pictures/phone.png)
+![Denlo Mail on a phone: the inbox, the offers in their own tab, a designed mail and the dark look](docs/pictures/phone.png)
 
 ## Get it
 

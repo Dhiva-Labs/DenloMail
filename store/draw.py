@@ -16,6 +16,7 @@ PHONE = [
     ("4-labels", "p-side", "Labels, one tap<br>from anywhere", "#FAD9E4", "#1B1430"),
     ("5-dark", "p-dark-graphite", "Seven looks,<br>each light and dark", "#1E1E1E", "#FFFFFF"),
     ("6-looks", "p-look-peach", "Loud, plain or<br>in between", "#7B1C2E", "#FFFFFF"),
+    ("7-tabs", "p-tabs", "Offers get<br>a tab of their own", "#CDEB3C", "#1B1430"),
 ]
 
 
