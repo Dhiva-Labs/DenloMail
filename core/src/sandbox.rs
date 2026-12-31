@@ -54,8 +54,18 @@ mod portal {
     {
         let portal = Some("org.freedesktop.portal.Desktop");
         let path = "/org/freedesktop/portal/desktop";
-        let answer = zbus::block_on(connection()?.call_method(portal, path, Some(interface), method, body))?;
-        answer.body().deserialize::<OwnedObjectPath>().map(|_| ())
+        let mut tries = 0;
+        loop {
+            match zbus::block_on(connection()?.call_method(portal, path, Some(interface), method, body)) {
+                Ok(answer) => return answer.body().deserialize::<OwnedObjectPath>().map(|_| ()),
+                // Asking wakes the portal, which needs a moment to know its parts.
+                Err(e) if tries < 25 && e.to_string().contains("UnknownMethod") => {
+                    tries += 1;
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     /// Opens an address or a file with the program the person chose for it.

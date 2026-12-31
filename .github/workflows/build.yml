@@ -24,12 +24,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev pkg-config appstream desktop-file-utils
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev pkg-config appstream desktop-file-utils dbus-daemon gnome-keyring xdg-desktop-portal
       - run: rustup toolchain install $RUST --profile minimal --component clippy,rustfmt && rustup default $RUST
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
       - run: cargo clippy --locked --ignore-rust-version --all-targets -- -D warnings
       - run: cargo test --locked --ignore-rust-version --profile quick
+      - name: The Snap's passwords, with a desktop portal of its own
+        run: |
+          for program in target/quick/deps/denlomail_core-*; do
+            if [ -x "$program" ] && "$program" --list --ignored 2> /dev/null | grep -q the_desktop_gives; then break; fi
+          done
+          python3 tests/portal.py "$program"
       - run: |
           desktop-file-validate packaging/linux/denlomail.desktop
           appstreamcli validate --no-net packaging/linux/com.dhivalabs.denlomail.metainfo.xml
@@ -89,7 +95,7 @@ jobs:
         id: build
       - name: Install it and start it
         run: |
-          sudo apt-get update && sudo apt-get install -y xvfb imagemagick dbus-daemon gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk
+          sudo apt-get update && sudo apt-get install -y xvfb imagemagick gnome-keyring xdg-desktop-portal
           sudo snap install --dangerous "${{ steps.build.outputs.snap }}"
           snap connections denlo-mail
           # A Snap reaches only the person's own message bus, so there has to be one.
@@ -98,9 +104,12 @@ jobs:
           export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           systemctl --user set-environment XDG_CURRENT_DESKTOP=GNOME
-          echo | gnome-keyring-daemon --unlock --replace --components=secrets > /dev/null
+          systemctl --user stop gnome-keyring-daemon.socket gnome-keyring-daemon.service || true
+          (printf test | gnome-keyring-daemon --foreground --unlock --components=secrets > /dev/null 2>&1 &)
+          gdbus wait --session --timeout 20 org.freedesktop.secrets
           tests/start.sh pictures/snap.png denlo-mail
-          python3 tests/passwords.py denlo-mail.cli "$HOME/snap/denlo-mail/common/denlomail" file
+          python3 tests/passwords.py denlo-mail.cli "$HOME/snap/denlo-mail/common/denlomail" file ||
+            { journalctl --user --no-pager -n 60; exit 1; }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -154,7 +163,7 @@ jobs:
         shell: bash
         run: |
           apt-get install -y ./build/denlo-mail_*.deb
-          dbus-run-session -- bash -c 'echo | gnome-keyring-daemon --unlock --components=secrets > /dev/null; tests/start.sh pictures/deb.png denlo-mail && python3 tests/passwords.py denlo-mail-cli ~/.local/share/denlomail'
+          dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null; tests/start.sh pictures/deb.png denlo-mail && python3 tests/passwords.py denlo-mail-cli ~/.local/share/denlomail'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
