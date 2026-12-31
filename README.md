@@ -61,6 +61,21 @@ A label is a name with a colour that any mail can have, whichever folder it is i
 
 Pictures in mail are fetched by the engine, through the account's proxy if it has one, and never directly when it has. Tracking pictures are left out. The settings can hold pictures back until a mail is opened, or leave out all from the internet. Mail in Junk never fetches any by itself.
 
+## Mail providers
+
+Any account with IMAP works. The app finds the servers by itself and says what has to be done first.
+
+| Provider | What it asks for |
+|---|---|
+| Hostinger, Titan, Namecheap, GoDaddy, Rediffmail Pro and most own domains | The normal password |
+| Gmail and Google Workspace | 2-Step Verification, then an [app password](https://myaccount.google.com/apppasswords) |
+| Yahoo, AOL, iCloud, Fastmail, Mail.ru | An app password |
+| Zoho, GMX, WEB.DE, Yandex | IMAP has to be turned on in the mailbox first |
+| Outlook.com, Hotmail, Microsoft 365 | Microsoft's own sign-in, see below |
+| Proton Mail, Tuta | Not possible: they let no other mail app in, or only through a program of their own |
+
+Microsoft takes no passwords from mail apps any more, only sign-ins from apps that are registered there. The registration is a public desktop client with the redirect address `http://localhost` and the permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`. Its public id belongs in `REGISTERED` in `core/src/oauth.rs`; `denlo-mail-cli microsoft-id <id>` sets another one.
+
 ## Proxy
 
 For mail servers that only let certain addresses in. The server then sees the proxy's address instead of yours. Settings has one proxy for the whole app; each account can follow it, have its own, or use none.
@@ -96,10 +111,6 @@ denlo-mail-cli proxy ssh://me@server.example.com                          # for 
 denlo-mail-cli proxy socks5://127.0.0.1:9050 --account you@gmail.com      # for one account
 denlo-mail-cli proxy none                                                 # off again
 ```
-
-- **Gmail** needs an app password from <https://myaccount.google.com/apppasswords>.
-- **Hostinger** and most other domains need only the mailbox password.
-- **Outlook** needs the app's id from a registration at Microsoft first: `denlo-mail-cli microsoft-id <id>`. The registration is a public desktop client with the redirect address `http://localhost` and the permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`.
 
 On Linux mail is stored in `~/.local/share/denlomail/mail.db`, readable only by you but not encrypted. Passwords are in the system's key store on all three systems.
 
