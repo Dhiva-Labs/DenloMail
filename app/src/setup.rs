@@ -259,9 +259,10 @@ impl Setup {
                 card.with(edit("Your name, as others see it", &inputs.name, "Alex Morgan", Msg::Edited, Field::Name));
             if !microsoft {
                 let eye = Some((self.shown, msg(Msg::Reveal)));
+                let own = matches!(&self.step, Step::Found(f) if f.app_password);
                 card = card.with(field(
                     look,
-                    "Password",
+                    if own { "App password" } else { "Password" },
                     &inputs.password,
                     "",
                     msg(Msg::Edited),

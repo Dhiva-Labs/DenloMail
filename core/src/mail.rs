@@ -125,7 +125,8 @@ impl Mail {
         if password.is_empty() {
             return invalid("the password is empty");
         }
-        self.add(account, Credential::Password(password.into()), password)
+        let password = provider::without_gaps(account, password);
+        self.add(account, Credential::Password(password.clone()), &password)
     }
 
     /// Trades the browser's answer for lasting access, on the account's own way.

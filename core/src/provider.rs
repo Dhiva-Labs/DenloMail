@@ -15,6 +15,8 @@ pub struct Found {
     pub hint: Option<&'static str>,
     /// The page where that is done.
     pub help_url: Option<&'static str>,
+    /// Only a password made for one app works here.
+    pub app_password: bool,
 }
 
 struct Known {
@@ -333,7 +335,20 @@ impl Known {
             service: self.name.to_owned(),
             hint: self.hint,
             help_url: self.help_url,
+            app_password: self.hint.is_some_and(|hint| [APP_PASSWORD, GOOGLE, APPLE].contains(&hint)),
         }
+    }
+}
+
+/// Google and Yahoo show an app password in groups, with spaces that don't
+/// belong to it.
+pub(crate) fn without_gaps(account: &Account, password: &str) -> String {
+    let joined: String = password.split_whitespace().collect();
+    let grouped = ["imap.gmail.com", "imap.mail.yahoo.com", "imap.aol.com"].contains(&account.imap.host.as_str());
+    if grouped && joined.len() == 16 && joined.bytes().all(|b| b.is_ascii_lowercase()) {
+        joined
+    } else {
+        password.to_owned()
     }
 }
 
@@ -379,7 +394,7 @@ pub fn find(email: &str, route: Option<&Route>) -> Result<Found> {
         return Err(Error::Closed(closed.why));
     }
     match autoconfig::look_up(email, &domain, route) {
-        Some(account) => Ok(Found { account, service: domain, hint: None, help_url: None }),
+        Some(account) => Ok(Found { account, service: domain, hint: None, help_url: None, app_password: false }),
         None => Err(Error::Invalid(format!("no mail server found for {domain}; enter the servers by hand"))),
     }
 }
@@ -424,9 +439,19 @@ mod tests {
     fn a_provider_with_app_passwords_says_where_to_make_one() {
         for address in ["a@gmail.com", "a@yahoo.com", "a@aol.com", "a@icloud.com", "a@fastmail.com", "a@mail.ru"] {
             let found = find(address, None).unwrap();
-            assert!(found.hint.is_some_and(|hint| hint.contains("password")), "{address}");
+            assert!(found.app_password && found.hint.is_some(), "{address}");
             assert!(found.help_url.is_some_and(|url| url.starts_with("https://")), "{address}");
         }
+    }
+
+    #[test]
+    fn an_app_password_may_be_pasted_with_its_gaps() {
+        let gmail = find("a@gmail.com", None).unwrap().account;
+        assert_eq!(without_gaps(&gmail, " abcd efgh ijkl mnop\n"), "abcdefghijklmnop");
+        assert_eq!(without_gaps(&gmail, "my own pass word"), "my own pass word");
+        let mut other = gmail;
+        other.imap.host = "imap.example.com".into();
+        assert_eq!(without_gaps(&other, "abcd efgh ijkl mnop"), "abcd efgh ijkl mnop");
     }
 
     #[test]
