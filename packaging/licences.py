@@ -35,7 +35,12 @@ if bad:
     raise SystemExit("These licences have to be looked at first:\n" + "\n".join(bad))
 
 own = [("Instrument Sans (the font)", ROOT / "kit/fonts/OFL-instrument-sans.txt"), ("Lucide (the line drawings)", ROOT / "kit/icons-licence.txt")]
-out = ["Denlo Mail is built with the work of many people. These are their licences.\n"]
+out = [
+    "Denlo Mail, Copyright (C) 2026 Dhiva Labs. It is free software under the GNU General Public License,\n"
+    "version 3 or later, which is right below. Its code: https://github.com/Dhiva-Labs/DenloMail\n\n"
+    "It is built with the work of many people. Their licences follow after that.\n",
+    f"{'=' * 72}\nDenlo Mail\n{'=' * 72}\n\n{(ROOT / 'LICENSE').read_text().strip()}\n",
+]
 for name, path in own:
     out.append(f"{'=' * 72}\n{name}\n{'=' * 72}\n\n{path.read_text().strip()}\n")
 for text, names in sorted(texts.items(), key=lambda t: t[1][0].lower()):

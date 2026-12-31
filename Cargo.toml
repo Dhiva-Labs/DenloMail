@@ -6,6 +6,8 @@ default-members = ["core", "cli", "bridge", "engine", "kit", "page", "pen", "app
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Dhiva-Labs/DenloMail"
 publish = false
 
 # Enough for readable crash reports, at a quarter of the disk space.

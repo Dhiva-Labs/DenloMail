@@ -72,9 +72,11 @@ Fetching, sending and Microsoft's tokens go through it, and names are looked up 
 - Screen readers on Android; on a computer they work.
 - Mac and iPhone. Nothing in the code rules them out: the window, drawing and storage layers all exist there too.
 
-## Licences
+## Licence
 
-`packaging/licences.py` collects the licences of everything that is built in into `dist/LICENCES.txt`, which goes along with the programs, and stops if one of them asks for more than that.
+Copyright (C) 2026 Dhiva Labs. Denlo Mail is free software: you may use, share and change it under the [GNU General Public License](LICENSE), version 3 or any later version. It comes without any warranty.
+
+`page/engine` is a changed copy of [Blitz](https://github.com/DioxusLabs/blitz) and keeps its own licences, MIT or Apache 2.0. The font and the line drawings have theirs beside them in `kit`. `packaging/licences.py` collects the licences of everything that is built in into `dist/LICENCES.txt`, which goes along with the programs, and stops if one of them asks for more than that.
 
 ## Command line
 

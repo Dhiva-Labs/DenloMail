@@ -56,7 +56,7 @@ New mail is fetched while the app is open. It doesn't notify you while it is clo
 
 - [ ] Settle the Android id. It is `com.dhivalabs.lightmail` now, and can't be changed after the first release.
 - [ ] Make a signing key for the stores and keep a copy in a safe place. Test builds use the debug key.
-- [ ] Choose a licence if the code becomes public.
+- [x] Choose a licence: GPL 3.0 or later.
 - [ ] Put the website online, so that the privacy policy has its address.
 - [ ] Try the Windows version on a real Windows computer.
 - [ ] Build the Android app for all kinds of processors: `packaging/android/build.sh` without `-Pabis`.

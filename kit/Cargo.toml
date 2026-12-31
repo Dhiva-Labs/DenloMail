@@ -2,6 +2,7 @@
 name = "lightmail-kit"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 description = "The window and everything drawn in it"
 

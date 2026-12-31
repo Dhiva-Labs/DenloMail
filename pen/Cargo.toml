@@ -2,6 +2,7 @@
 name = "lightmail-pen"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 description = "Writing with formatting: the text, the cursor and what a mail is made of"
 
