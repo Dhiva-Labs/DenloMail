@@ -8,7 +8,7 @@
 | Google Play, short description (80 characters at most) | A quick, private mail app for the address you already have. Free, no ads. |
 | Snap Store, summary (79 at most) | A quick, private mail app for the address you already have |
 | Microsoft Store, short description | A quick, free mail app that keeps your mail on your device and sends nothing to us. |
-| Category | Communication (Google Play), Productivity (Microsoft Store), Social/Networking (Snap Store) |
+| Category | Communication (Google Play), Productivity (Microsoft Store), Productivity and Social (Snap Store) |
 | Search words | mail, email, inbox, imap, private mail, mail client, labels, proxy |
 
 ## Full description
@@ -23,6 +23,9 @@ Pictures, colours and tables show the way the sender made them, at a size you ca
 
 ALL YOUR ACCOUNTS
 Read all accounts in one inbox, or one at a time with its own folders. Add any account that offers IMAP. The app finds the right servers for you.
+
+TABS
+Offers, updates, forums and social mail wait in tabs of their own, apart from mail that people write to you. Move a mail to another tab, with all mail from its sender if you like, or turn the tabs off.
 
 LABELS
 Give any mail a name and a colour, and reach your labels from the side bar at any time. Your provider keeps them, so your other devices show them too.
@@ -71,7 +74,7 @@ The name `denlo-mail` is reserved. GitHub builds the Snap for amd64 and arm64 wi
 snapcraft upload --release=edge denlo-mail_<version>_amd64.snap
 ```
 
-Move it on with `snapcraft release denlo-mail <revision> stable`. Icon, texts and links come from `snap/snapcraft.yaml`; the pictures in `store/computer` are added on the store's website.
+Move it on with `snapcraft release denlo-mail <revision> stable`. Icon, texts and links come from `snap/snapcraft.yaml`; the pictures in `store/computer`, `store/banner.png` and the categories are added on the store's website.
 
 ### PPA
 
@@ -95,6 +98,6 @@ dput dhiva-apps dist/ppa/denlo-mail_<version>-1~resolute1_source.changes
 - [ ] Keep a copy of that key and its password in a second safe place.
 - [x] Choose a licence: GPL 3.0 or later.
 - [x] Build the Android app for all kinds of processors.
-- [ ] Put the website online, so that the privacy policy has its address.
+- [x] Put the website online, so that the privacy policy has its address.
 - [ ] Make a test mail account for the reviewers of Google Play and Microsoft.
 - [x] Register an app with Microsoft, so that Outlook.com accounts can sign in. It is called Denlo Mail in the Entra admin center.

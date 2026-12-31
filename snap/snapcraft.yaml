@@ -10,6 +10,8 @@ description: |
   - Lists scroll smoothly, and mails open without a wait.
   - Pictures, colours and tables show the way the sender made them.
   - Read all accounts in one inbox, or one at a time with its own folders.
+  - Tabs keep offers, updates, forums and social mail apart from mail that
+    people write to you. You can move a mail, or turn the tabs off.
   - Labels that your mail provider keeps, so other devices show them too.
   - Seven looks, each light and dark.
   - A proxy (SSH, SOCKS5 or HTTP) for the whole app or for one account.
@@ -19,13 +21,16 @@ description: |
   New mail is fetched while the app is open. It doesn't notify you while it is
   closed yet.
 
+  Privacy policy: https://denlomail.dhivalabs.com/privacy/
+
   To use your SSH keys for a proxy, allow it once:
   `sudo snap connect denlo-mail:ssh-keys`
 grade: stable
 confinement: strict
 license: GPL-3.0-or-later
 icon: packaging/linux/denlomail.png
-website: https://github.com/Dhiva-Labs/DenloMail
+website: https://denlomail.dhivalabs.com
+contact: reachout@dhivalabs.com
 source-code: https://github.com/Dhiva-Labs/DenloMail
 issues: https://github.com/Dhiva-Labs/DenloMail/issues
 compression: lzo

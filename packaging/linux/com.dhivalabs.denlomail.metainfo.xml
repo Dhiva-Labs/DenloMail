@@ -13,6 +13,7 @@
     <ul>
       <li>Mails show the way the sender made them, with pictures, colours and tables</li>
       <li>All accounts in one inbox, or one at a time with its own folders</li>
+      <li>Tabs that keep offers, updates, forums and social mail apart from mail that people write to you</li>
       <li>Labels that your mail provider keeps, so other devices show them too</li>
       <li>Seven looks, each light and dark</li>
       <li>A proxy (SSH, SOCKS5 or HTTP) for the whole app or for one account</li>
@@ -21,7 +22,7 @@
     <p>New mail is fetched while the app is open. It doesn't notify you while it is closed yet.</p>
   </description>
   <launchable type="desktop-id">denlomail.desktop</launchable>
-  <url type="homepage">https://github.com/Dhiva-Labs/DenloMail</url>
+  <url type="homepage">https://denlomail.dhivalabs.com</url>
   <url type="bugtracker">https://github.com/Dhiva-Labs/DenloMail/issues</url>
   <url type="vcs-browser">https://github.com/Dhiva-Labs/DenloMail</url>
   <screenshots>
