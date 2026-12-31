@@ -1,7 +1,7 @@
 //! What mails count on and the engine doesn't do by itself: room beside words
 //! that ask for it, and lines between the rows of a table.
 
-use blitz_dom::node::Attribute;
+use blitz_dom::node::{Attribute, NodeData};
 use blitz_dom::{BaseDocument, CopyStyleGetters, NodeId, local_name};
 use style::color::ColorSpace;
 use style::computed_values::border_collapse::T as BorderCollapse;
@@ -25,7 +25,14 @@ pub fn is_old(html: &str) -> bool {
         || ((doctype.contains("html 4.01 transitional") || doctype.contains("html 4.01 frameset")) && !names_rules)
 }
 
+/// The fonts that have signs in colour, on every system.
+const COLOURED: &str = "font-family:'Noto Color Emoji','Segoe UI Emoji','Apple Color Emoji'";
+/// More of them than this in one mail keep the font of their text.
+const MOST_SIGNS: usize = 300;
+
 enum Work {
+    /// Text with signs in it that are shown in colour: the parts, and whether each is one.
+    Signs(Vec<(bool, String)>),
     /// Room before and after what is inside.
     Gaps(f32, f32),
     /// Its colour and its room make it a button, so it is shown as one box.
@@ -39,10 +46,19 @@ enum Work {
 /// Says whether anything was changed. The page has to be laid out before and
 /// after that.
 pub fn mend(doc: &mut BaseDocument) -> bool {
-    let mut work = Vec::new();
+    let (mut work, mut signs) = (Vec::new(), 0);
     let mut stack: Vec<NodeId> = doc.try_root_element().map(|root| root.id).into_iter().collect();
     while let Some(id) = stack.pop() {
         let Some(node) = doc.get_node(id) else { continue };
+        if let NodeData::Text(text) = &node.data {
+            if signs < MOST_SIGNS
+                && let Some(parts) = parts_of(&text.content)
+            {
+                signs += parts.iter().filter(|(sign, _)| *sign).count();
+                work.push((id, Work::Signs(parts)));
+            }
+            continue;
+        }
         stack.extend(node.children.iter().copied());
         let (Some(element), Some(style)) = (node.element_data(), node.primary_styles()) else { continue };
         let display = style.clone_display();
@@ -126,6 +142,25 @@ pub fn mend(doc: &mut BaseDocument) -> bool {
     for (id, work) in work {
         match work {
             Work::Lines(_) => {}
+            Work::Signs(parts) => {
+                let nodes: Vec<NodeId> = parts
+                    .iter()
+                    .map(|(sign, text)| {
+                        let text = mutator.create_text_node(text);
+                        if !sign {
+                            return text;
+                        }
+                        // A name of its own, so that no rule of the mail is about it.
+                        let style = blitz_dom::QualName::new(None, blitz_dom::ns!(), local_name!("style"));
+                        let name = blitz_dom::QualName::new(None, blitz_dom::ns!(html), crate::parse::name("x-sign"));
+                        let look = Attribute { name: style, value: COLOURED.to_string() };
+                        let sign = mutator.create_element(name, vec![look]);
+                        mutator.append_children(sign, &[text]);
+                        sign
+                    })
+                    .collect();
+                mutator.replace_node_with(id, &nodes);
+            }
             Work::Box => mutator.set_style_property(id, "display", "inline-block"),
             // Stronger than the rule that made it a block.
             Work::Table => {
@@ -155,6 +190,41 @@ pub fn mend(doc: &mut BaseDocument) -> bool {
         mutator.set_style_property(cell, side, &line);
     }
     true
+}
+
+/// Whether a letter is a sign that is shown in colour unless it is asked not to be.
+fn is_sign(c: char) -> bool {
+    matches!(c,
+        '\u{1f000}'..='\u{1f0ff}' | '\u{1f18e}' | '\u{1f191}'..='\u{1f19a}' | '\u{1f1e6}'..='\u{1f1ff}'
+        | '\u{1f201}'..='\u{1f251}' | '\u{1f300}'..='\u{1f6ff}' | '\u{1f7e0}'..='\u{1f7eb}'
+        | '\u{1f90c}'..='\u{1f9ff}' | '\u{1fa70}'..='\u{1faff}'
+        | '\u{231a}' | '\u{231b}' | '\u{23e9}'..='\u{23ec}' | '\u{23f0}' | '\u{23f3}' | '\u{25fd}' | '\u{25fe}'
+        | '\u{2614}' | '\u{2615}' | '\u{2648}'..='\u{2653}' | '\u{267f}' | '\u{2693}' | '\u{26a1}' | '\u{26aa}'
+        | '\u{26ab}' | '\u{26bd}' | '\u{26be}' | '\u{26c4}' | '\u{26c5}' | '\u{26ce}' | '\u{26d4}' | '\u{26ea}'
+        | '\u{26f2}' | '\u{26f3}' | '\u{26f5}' | '\u{26fa}' | '\u{26fd}' | '\u{2705}' | '\u{270a}' | '\u{270b}'
+        | '\u{2728}' | '\u{274c}' | '\u{274e}' | '\u{2753}'..='\u{2755}' | '\u{2757}' | '\u{2795}'..='\u{2797}'
+        | '\u{27b0}' | '\u{27bf}' | '\u{2b1b}' | '\u{2b1c}' | '\u{2b50}' | '\u{2b55}')
+}
+
+/// Text taken apart into signs in colour and the rest, if there are any.
+fn parts_of(text: &str) -> Option<Vec<(bool, String)>> {
+    let mut parts: Vec<(bool, String)> = Vec::new();
+    let mut letters = text.chars().peekable();
+    let mut joined = false;
+    while let Some(c) = letters.next() {
+        let next = letters.peek().copied();
+        let goes_on = matches!(c, '\u{fe0f}' | '\u{200d}' | '\u{20e3}' | '\u{e0020}'..='\u{e007f}');
+        let after_sign = parts.last().is_some_and(|(sign, _)| *sign);
+        let sign = (after_sign && (goes_on || joined))
+            || (next == Some('\u{fe0f}') && !c.is_whitespace())
+            || (is_sign(c) && next != Some('\u{fe0e}'));
+        joined = sign && c == '\u{200d}';
+        match parts.last_mut() {
+            Some((last, part)) if *last == sign => part.push(c),
+            _ => parts.push((sign, c.into())),
+        }
+    }
+    parts.iter().any(|(sign, _)| *sign).then_some(parts)
 }
 
 fn alpha(style: &ComputedValues) -> f32 {
@@ -201,4 +271,24 @@ fn lines_of(style: &ComputedValues) -> Vec<(&'static str, String)> {
         .filter(|(_, width, look, _)| *width > 0.0 && !look.none_or_hidden())
         .map(|(side, width, _, c)| (side, format!("{width}px solid {}", colour(c))))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn signs_are_told_from_letters() {
+        assert_eq!(parts_of("Hello 12 \u{2713} \u{2605}"), None);
+        let parts = parts_of("Hi \u{1f44d}\u{1f3fd} ok \u{2764}\u{fe0f}!").unwrap();
+        let signs: Vec<&str> = parts.iter().filter(|(sign, _)| *sign).map(|(_, part)| part.as_str()).collect();
+        assert_eq!(signs, ["\u{1f44d}\u{1f3fd}", "\u{2764}\u{fe0f}"]);
+        assert_eq!(
+            parts.iter().map(|(_, part)| part.as_str()).collect::<String>(),
+            "Hi \u{1f44d}\u{1f3fd} ok \u{2764}\u{fe0f}!"
+        );
+        let family = "\u{1f468}\u{200d}\u{2764}\u{fe0f}\u{200d}\u{1f468}";
+        assert_eq!(parts_of(family), Some(vec![(true, family.to_string())]));
+        assert_eq!(parts_of("\u{2705}\u{fe0e} done"), None);
+    }
 }

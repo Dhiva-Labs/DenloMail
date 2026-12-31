@@ -3,6 +3,7 @@
 
 mod common;
 
+use base64::Engine;
 use common::look;
 use denlomail_page::{Page, Source};
 
@@ -143,4 +144,27 @@ fn a_card_is_as_wide_as_the_mail() {
     ));
     let (left, _, right, _) = first(&mut page, [0, 0, 255]).unwrap();
     assert_eq!((left, right), (0, WIDTH as usize - 1));
+}
+
+#[test]
+fn pictures_beside_each_other_stay_beside_each_other() {
+    let picture = |c| {
+        let colour = image::Rgb(c);
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(200, 200, colour).write_to(&mut out, image::ImageFormat::Png).unwrap();
+        let data = base64::engine::general_purpose::STANDARD.encode(out.into_inner());
+        format!(
+            "<td width=200><table {TABLE} width=200><tr><td><img width=200 height=200 src='data:image/png;base64,{data}'></td></tr></table></td>"
+        )
+    };
+    let mut page = fine(&format!(
+        "{OLD}<table {TABLE} width=600><tr>{}{}{}</tr></table>",
+        picture([255, 0, 0]),
+        picture([0, 255, 0]),
+        picture([0, 0, 255])
+    ));
+    let (red, blue) = (first(&mut page, [255, 0, 0]).unwrap(), first(&mut page, [0, 0, 255]).unwrap());
+    assert!((110..=118).contains(&(red.2 - red.0 + 1)), "{red:?}");
+    assert_eq!((red.1, red.3), (blue.1, blue.3), "not in one row");
+    assert!(((red.3 - red.1) as i32 - (red.2 - red.0) as i32).abs() <= 1, "out of proportion: {red:?}");
 }

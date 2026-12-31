@@ -188,6 +188,15 @@ const WRAP: &str = ":is(div,span,a,p,font,b,strong,h1,h2,h3,h4,li){white-space:n
 const BREAK_WORDS: &str = "*{overflow-wrap:break-word!important}";
 /// Widths below this fit everywhere.
 const FITS: f32 = 170.0;
+/// Widths up to this never have to change.
+const NOTED: f32 = 90.0;
+
+/// What becomes of a cell that has no place beside its neighbours.
+enum Crowded {
+    Below,
+    /// Its part of the row, in percent, for a row of pictures.
+    Share(f64),
+}
 
 /// An element that asks for a width in pixels.
 struct Wide {
@@ -201,7 +210,7 @@ fn asked_width(tree: &Tree, at: usize) -> Option<f32> {
     let style = tree.attr(at, "style").unwrap_or("");
     let styled = ["width", "min-width"].into_iter().filter_map(|key| pixels(&clean::style_value(style, key)?));
     let all = styled.chain(tree.attr(at, "width").and_then(pixels));
-    all.reduce(f32::max).filter(|w| *w > FITS)
+    all.reduce(f32::max).filter(|w| *w > NOTED)
 }
 
 /// Puts our tree into the engine's document, and returns the folded elements
@@ -407,11 +416,26 @@ impl Page {
                 if cells.is_empty() {
                     break;
                 }
+                let inside = self.inside_shares(&cells, &wide);
                 let mut mutator = self.doc.mutate();
-                for id in cells {
-                    mutator.set_style_property(id, "display", "block");
+                for (id, what) in &cells {
+                    let width = match what {
+                        Crowded::Below => {
+                            mutator.set_style_property(*id, "display", "block");
+                            100.0
+                        }
+                        Crowded::Share(percent) => *percent,
+                    };
+                    mutator.set_style_property(*id, "width", &format!("{width}%"));
+                    mutator.set_style_property(*id, "box-sizing", "border-box");
+                }
+                for (id, is_picture) in inside {
                     mutator.set_style_property(id, "width", "100%");
-                    mutator.set_style_property(id, "box-sizing", "border-box");
+                    mutator.set_style_property(
+                        id,
+                        if is_picture { "height" } else { "min-width" },
+                        if is_picture { "auto" } else { "0" },
+                    );
                 }
                 drop(mutator);
                 self.layout();
@@ -428,7 +452,7 @@ impl Page {
 
     /// The cells of the innermost rows that are wider than the page and hold more
     /// than one thing of some size.
-    fn crowded_cells(&self) -> Vec<NodeId> {
+    fn crowded_cells(&self) -> Vec<(NodeId, Crowded)> {
         let width = f64::from(self.look.width);
         let mut out = Vec::new();
         let mut rows = Vec::new();
@@ -448,23 +472,56 @@ impl Page {
                 let beside = boxes.windows(2).any(|two| two[1].1.x > two[0].1.x + 1.0);
                 let all: f64 = boxes.iter().map(|(_, at)| at.width).sum();
                 let large = boxes.iter().filter(|(_, at)| at.width > width * 0.27).count();
-                // A row of small pictures looks better a little smaller than one below the other.
-                let told = boxes.iter().filter(|(c, _)| measure::words_in(&self.doc, *c, 3) >= 3).count();
-                if beside && large > 1 && all > width * if told > 1 { 1.02 } else { 1.5 } {
-                    rows.push((id, boxes.into_iter().map(|(c, _)| c).collect::<Vec<_>>()));
+                let words =
+                    |least| boxes.iter().filter(|(c, _)| measure::words_in(&self.doc, *c, least) >= least).count();
+                let told = words(3);
+                // Pictures alone stay beside each other, only smaller.
+                let share = words(1) == 0 && width / boxes.len().max(1) as f64 > 64.0;
+                if beside && large > 1 && all > width * if told > 1 || share { 1.02 } else { 1.5 } {
+                    let cells = boxes.iter().map(|(c, at)| {
+                        (*c, if share { Crowded::Share(at.width / all * 100.0) } else { Crowded::Below })
+                    });
+                    rows.push((id, cells.collect::<Vec<_>>()));
                 }
             }
         }
-        for (row, cells) in &rows {
-            let holds_another = rows.iter().any(|(other, _)| {
-                let mut at = self.doc.get_node(*other).and_then(|n| n.parent);
-                while let Some(id) = at.filter(|id| id != row) {
-                    at = self.doc.get_node(id).and_then(|n| n.parent);
-                }
-                at.is_some()
-            });
+        let holds_another: Vec<bool> = rows
+            .iter()
+            .map(|(row, _)| rows.iter().any(|(other, _)| other != row && self.is_within(*other, *row)))
+            .collect();
+        for ((_, cells), holds_another) in rows.into_iter().zip(holds_another) {
             if !holds_another {
                 out.extend(cells);
+            }
+        }
+        out
+    }
+
+    fn is_within(&self, inner: NodeId, outer: NodeId) -> bool {
+        let mut at = Some(inner);
+        while let Some(id) = at.filter(|id| *id != outer) {
+            at = self.doc.get_node(id).and_then(|n| n.parent);
+        }
+        at.is_some()
+    }
+
+    /// What has to get smaller with the cells that hold it, and whether it is a picture.
+    fn inside_shares(&self, cells: &[(NodeId, Crowded)], wide: &[Wide]) -> Vec<(NodeId, bool)> {
+        let mut out = Vec::new();
+        for (cell, what) in cells {
+            let Crowded::Share(percent) = what else { continue };
+            let room = self.look.width * *percent as f32 / 100.0;
+            let boxes = wide.iter().filter(|w| w.pixels > room && w.id != *cell && self.is_within(w.id, *cell));
+            out.extend(boxes.map(|w| (w.id, false)));
+            let mut stack = vec![*cell];
+            while let Some(id) = stack.pop() {
+                let Some(node) = self.doc.get_node(id) else { continue };
+                stack.extend(node.children.iter().copied());
+                let is_picture = node.element_data().is_some_and(|e| e.name.local == local_name!("img"));
+                let too_wide = |id| self.doc.get_client_bounding_rect(id).is_some_and(|at| at.width as f32 > room);
+                if is_picture && too_wide(id) {
+                    out.push((id, true));
+                }
             }
         }
         out
