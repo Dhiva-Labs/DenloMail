@@ -53,6 +53,10 @@ The Android build is signed with the key that `android/keystore.properties` name
 
 Archiving and deleting wait six seconds and sending ten before they happen, so they can be undone.
 
+## Tabs
+
+The inbox has five tabs: Primary for mail from people, Social, Promotions, Updates and Forums. The app works out on the device where a mail belongs, from its headers, its sender and its words; nothing is sent anywhere for that. "Move to a tab" puts a mail somewhere else, and the mail of its sender too if you like, now and later. In Settings, under "Look and colours", a switch brings back one list for everything.
+
 ## Labels
 
 A label is a name with a colour that any mail can have, whichever folder it is in. The server keeps it as a keyword of the mail, so other devices with this app see it too, and Thunderbird shows its five usual ones. Where a server doesn't keep keywords, the label stays on this device.

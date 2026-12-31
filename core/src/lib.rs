@@ -21,6 +21,7 @@ pub mod send;
 mod ssh;
 pub mod store;
 pub mod sync;
+pub mod tabs;
 mod threads;
 pub mod tls;
 mod utf7;

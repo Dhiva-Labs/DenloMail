@@ -1,6 +1,7 @@
 //! From the raw message to what is stored and shown.
 
 use crate::html;
+use crate::tabs::{Signs, Tab, tab_of};
 use mail_parser::{AddressList, Message, MessageParser, MessagePart, TextList};
 use serde::{Deserialize, Serialize};
 
@@ -62,6 +63,8 @@ pub struct Parsed {
     pub tag: Tag,
     /// The source of the first picture in the HTML that is worth showing.
     pub cover: Option<String>,
+    /// The tab of the inbox it fits into.
+    pub tab: Tab,
 }
 
 /// Never fails: a message nobody can read still shows up as an empty one.
@@ -110,6 +113,10 @@ pub fn parse(raw: &[u8]) -> Parsed {
         Tag::None => tag_by_words(&subject, &from_address, bulk, list),
         tag => tag,
     };
+    // Lists that people can write to say where, and those that don't say "NO".
+    let post = headers.get("List-Post").is_some_and(|h| String::from_utf8_lossy(h.raw_value()).contains("mailto:"));
+    let talk = post || headers.get("Mailing-List").is_some();
+    let tab = tab_of(&Signs { from: &from_address, subject: &subject, text: &text, tag, bulk, talk });
     Parsed {
         message_id: message.message_id().filter(|id| id.len() <= 512).map(str::to_owned),
         from_name: sender.and_then(|s| s.name()).map(one_line).unwrap_or_default(),
@@ -131,6 +138,7 @@ pub fn parse(raw: &[u8]) -> Parsed {
         bulk,
         tag,
         cover: looked.cover,
+        tab,
     }
 }
 

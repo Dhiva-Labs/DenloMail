@@ -20,6 +20,7 @@ use denlomail_core::MICROSOFT_ID;
 use denlomail_core::imap_client::Role;
 use denlomail_core::oauth::REGISTERED;
 use denlomail_core::store::{List, Only, Store};
+use denlomail_core::tabs::Tab;
 use denlomail_engine::{Command, Engine, Event, Setup as Start};
 use denlomail_kit::node::{El, Touch};
 use denlomail_kit::shell::{Said, Setup as Window, Waker};
@@ -132,6 +133,10 @@ pub enum Above {
     More(i64, f32, f32),
     /// What can be done with a line of the list.
     Line(usize, f32, f32),
+    /// Which tab of the inbox these mails belong into.
+    Tabs(Vec<i64>, f32, f32),
+    /// What the list leaves out.
+    Filter(f32, f32),
     /// The sidebar, on a phone.
     Side,
     /// A new folder in this account.
@@ -158,6 +163,12 @@ pub enum Msg {
     /// Only this account's mail, or everyone's.
     Account(Option<String>),
     Narrow(Only),
+    /// Another tab of the inbox.
+    Tab(Tab),
+    /// Chosen in the sheet, but not done yet.
+    PickTab(Tab),
+    TabAlways,
+    PutInTab(Vec<i64>),
     Searched,
     SearchNow(u64),
     ClearSearch,
@@ -219,6 +230,9 @@ pub struct DenloMail {
     folder_name: shared::Input,
     label_name: shared::Input,
     label_colour: u8,
+    /// What is chosen in the sheet for moving to a tab.
+    tab: Tab,
+    tab_always: bool,
     settings: settings::Settings,
     setup: setup::Setup,
     write: write::Write,
@@ -240,6 +254,7 @@ fn choices(store: &Store) -> denlomail_core::Result<Choices> {
         compact: word("compact")? == "true",
         fetch: Fetch::from_word(&word("pictures")?),
         threads: word("threads")? != "false",
+        tabs: word("tabs")? != "false",
         signature: word("signature")?,
         has_microsoft_id: !REGISTERED.is_empty() || !word(MICROSOFT_ID)?.is_empty(),
         unfinished: word(write::UNFINISHED)?,
@@ -300,6 +315,8 @@ impl DenloMail {
             folder_name: shared::Input::new("new folder"),
             label_name: shared::Input::new("new label"),
             label_colour: 0,
+            tab: Tab::Primary,
+            tab_always: true,
             settings: settings::Settings::default(),
             setup: setup::Setup::default(),
             write: write::Write::default(),
@@ -322,6 +339,14 @@ impl DenloMail {
         if place.is_fetched_apart() {
             self.shared.engine.send(Command::Fetch(place.list()));
         }
+    }
+
+    /// What is in this tab isn't new any more.
+    fn saw_tab(&mut self, tab: Tab) {
+        for news in self.shared.tabs.iter_mut().filter(|n| n.tab == tab) {
+            news.new = 0;
+        }
+        self.shared.engine.send(Command::SawTab(tab));
     }
 
     fn close_mail(&mut self, cx: &mut Cx<Msg>) {
@@ -430,6 +455,7 @@ impl DenloMail {
             }
             Event::Folders(folders) => self.shared.folders = folders.clone(),
             Event::Labels(labels) => self.shared.labels = labels.clone(),
+            Event::Tabs(tabs) => self.shared.tabs = tabs.clone(),
             Event::Proxy(proxy) => self.shared.app_proxy = proxy.clone(),
             Event::Picture { key, picture } => {
                 self.shared.pictures.arrived(key, picture.as_ref());
@@ -560,7 +586,31 @@ impl App for DenloMail {
                 self.close_mail(cx);
                 self.inbox.ask(&self.shared);
             }
-            Msg::Narrow(only) => self.inbox.narrow(only, &self.shared, cx),
+            Msg::Narrow(only) => {
+                self.above = None;
+                self.inbox.narrow(only, &self.shared, cx);
+            }
+            Msg::Tab(tab) => {
+                self.close_mail(cx);
+                self.saw_tab(self.inbox.tab);
+                self.inbox.go_to(Place::role("inbox"), tab, &self.shared, cx);
+                self.saw_tab(tab);
+            }
+            Msg::PickTab(tab) => self.tab = tab,
+            Msg::TabAlways => self.tab_always = !self.tab_always,
+            Msg::PutInTab(ids) => {
+                self.above = None;
+                let (tab, always) = (self.tab, self.tab_always);
+                if tab != self.inbox.tab {
+                    if self.mail.shows_any(&ids) {
+                        self.close_mail(cx);
+                    }
+                    self.inbox.take_away(&ids, cx);
+                }
+                self.shared.engine.send(Command::PutInTab(ids, tab, always));
+                self.shared.say(format!("Moved to {}", inbox::tab_name(tab)));
+                self.end_toast(cx);
+            }
             Msg::Searched => {
                 let number = self.shared.number();
                 self.inbox.typed = number;
@@ -633,6 +683,9 @@ impl App for DenloMail {
                     self.folder_name.set("");
                     cx.memory.set_focus(Some(self.folder_name.key));
                 }
+                if matches!(above, Above::Tabs(..)) {
+                    (self.tab, self.tab_always) = (self.inbox.tab, true);
+                }
                 if matches!(above, Above::NewLabel(_)) {
                     self.label_name.set("");
                     // One that no other label has yet, if there is any.
@@ -648,6 +701,8 @@ impl App for DenloMail {
                     Above::Labels(ids, 0.0, _) => Above::Labels(ids, x, y),
                     Above::LabelMenu(id, ..) => Above::LabelMenu(id, x, y),
                     Above::Line(index, ..) => Above::Line(index, x, y),
+                    Above::Tabs(ids, 0.0, _) => Above::Tabs(ids, x, y),
+                    Above::Filter(..) => Above::Filter(x, y),
                     above => above,
                 });
             }

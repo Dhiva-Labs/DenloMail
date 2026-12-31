@@ -257,6 +257,19 @@ pub fn tile<M>(shared: &Shared, key: &str, account: &str, width: f32, height: f3
     }
 }
 
+/// The same on top of a card, whose upper corners it shares.
+pub fn poster<M>(shared: &Shared, key: &str, account: &str, width: f32, height: f32, radius: f32) -> El<M> {
+    let corners = [radius, radius, 0.0, 0.0];
+    let out = stack().size(width, height).rounds(corners).fill(shared.look.field).middle();
+    match shared.pictures.get(key, account, width * shared.scale, height * shared.scale) {
+        Some((found, age)) => {
+            let shown = picture(found).size(width, height).rounds(corners);
+            out.with(shown.alpha((age / 0.18).clamp(0.05, 1.0) as f32))
+        }
+        None => out,
+    }
+}
+
 /// The small sign that says what kind of file it is.
 pub fn file_sign<M>(name: &str, kind: &str) -> El<M> {
     let (letters, sort) = present::file(name, kind);

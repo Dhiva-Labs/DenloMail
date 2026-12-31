@@ -10,17 +10,25 @@ use chrono::Local;
 use denlomail_core::imap_client::Role;
 use denlomail_core::parse::Tag;
 use denlomail_core::store::{List, Only, Summary};
+use denlomail_core::tabs::Tab;
 use denlomail_engine::{Command, Event, View};
-use denlomail_kit::icons;
 use denlomail_kit::node::{El, Len, Pull, Role as Kind, column, icon, row, scroll, scroll_sideways, space, stack};
 use denlomail_kit::stage::{Curve, Cx, Keyboard};
 use denlomail_kit::text::{Side, key_of};
+use denlomail_kit::{Icon, icons};
 use std::rc::Rc;
 
 /// Lines fetched at a time while scrolling.
 const PAGE: u32 = 200;
+/// The height of the line that says what is new in the other tabs.
+const OTHERS: f32 = 74.0;
+/// The height of the picture on top of an offer.
+const POSTER: f32 = 96.0;
 /// Drawn above and below what can be seen, in logical pixels.
 const SPARE: f32 = 620.0;
+
+/// The first lines of a list that was looked at, and whether there are more.
+type Kept = ((Place, Tab), Vec<Rc<Summary>>, bool);
 
 /// Where a line was that is being closed up.
 struct Gap {
@@ -33,6 +41,8 @@ struct Gap {
 
 pub struct Inbox {
     pub place: Place,
+    /// Which part of the inbox is shown.
+    pub tab: Tab,
     /// Only this account's mail.
     pub account: Option<String>,
     pub words: Input,
@@ -45,7 +55,7 @@ pub struct Inbox {
     lines: Vec<Rc<Summary>>,
     /// The lists of places that were looked at, so they are there at once when
     /// someone comes back.
-    kept: Vec<(Place, Vec<Rc<Summary>>, bool)>,
+    kept: Vec<Kept>,
     /// Since when the engine is asked for a list that isn't here yet.
     since: Option<f64>,
     gaps: Vec<Gap>,
@@ -62,8 +72,9 @@ pub struct Inbox {
 }
 
 /// The name the list scrolls under. Each place has its own.
-fn scroller(place: &Place) -> u64 {
+fn scroller(place: &Place, tab: Tab) -> u64 {
     match place {
+        Place::Role(role) if tab != Tab::Primary => key_of(("list", role.as_str(), tab.number())),
         Place::Role(role) => key_of(("list", role.as_str())),
         Place::Starred => key_of("starred list"),
         Place::Folder(id) => key_of(("list", *id)),
@@ -132,6 +143,7 @@ impl Inbox {
     pub fn new() -> Self {
         Inbox {
             place: Place::Role("inbox".into()),
+            tab: Tab::Primary,
             account: None,
             words: Input::new("search"),
             typed: 0,
@@ -153,13 +165,20 @@ impl Inbox {
         }
     }
 
+    pub fn only(&self) -> Only {
+        self.only
+    }
+
     pub fn is_searching(&self) -> bool {
         !self.shown_words.trim().is_empty()
     }
 
     fn view_now(&self, shared: &Shared) -> View {
-        let list =
-            if self.is_searching() { List::Search(self.shown_words.trim().to_owned()) } else { self.place.list() };
+        let list = match self.is_searching() {
+            true => List::Search(self.shown_words.trim().to_owned()),
+            false if self.has_tabs(shared) => List::Tab(self.tab),
+            false => self.place.list(),
+        };
         // Drafts and search results are single mails.
         let threads = shared.choices.threads && !self.is_searching() && !self.place.is("drafts");
         View { list, only: self.only, threads, account: self.account.clone() }
@@ -169,22 +188,33 @@ impl Inbox {
         shared.engine.send(Command::Show(self.view_now(shared), self.count));
     }
 
+    /// Whether the inbox is shown, and in tabs.
+    pub fn has_tabs(&self, shared: &Shared) -> bool {
+        shared.choices.tabs && self.place.is("inbox") && !self.is_searching()
+    }
+
     pub fn go(&mut self, place: Place, shared: &Shared, cx: &mut Cx<Msg>) {
-        let same = place == self.place && !self.is_searching();
+        self.go_to(place, Tab::Primary, shared, cx);
+    }
+
+    pub fn go_to(&mut self, place: Place, tab: Tab, shared: &Shared, cx: &mut Cx<Msg>) {
+        let same = place == self.place && tab == self.tab && !self.is_searching();
         if !same && self.known && !self.is_searching() && self.only == Only::All && self.account.is_none() {
             let first = self.lines.iter().take(PAGE as usize).cloned().collect();
-            self.kept.retain(|(p, ..)| *p != self.place);
-            self.kept.push((self.place.clone(), first, self.more || self.lines.len() > PAGE as usize));
-            if self.kept.len() > 6 {
+            let here = (self.place.clone(), self.tab);
+            self.kept.retain(|(there, ..)| *there != here);
+            self.kept.push((here, first, self.more || self.lines.len() > PAGE as usize));
+            if self.kept.len() > 10 {
                 self.kept.remove(0);
             }
         }
-        self.place = place;
+        (self.place, self.tab) = (place, tab);
         self.only = Only::All;
         self.words.set("");
         self.shown_words.clear();
         if !same {
-            let kept = self.kept.iter().find(|(p, ..)| *p == self.place).filter(|_| self.account.is_none());
+            let kept = self.kept.iter().find(|((p, t), ..)| *p == self.place && *t == self.tab);
+            let kept = kept.filter(|_| self.account.is_none());
             (self.lines, self.more, self.known) = match kept {
                 Some((_, lines, more)) => (lines.clone(), *more, true),
                 None => (Vec::new(), false, false),
@@ -192,20 +222,27 @@ impl Inbox {
         }
         (self.count, self.trouble) = (PAGE, None);
         self.gaps.clear();
-        cx.memory.scroll_to(scroller(&self.place), 0.0, same);
+        cx.memory.scroll_to(scroller(&self.place, self.tab), 0.0, same);
+        if shared.narrow && self.has_tabs(shared) {
+            // The chosen one in the middle, as far as there are others beside it.
+            let wide = |t: &Tab| 62.0 + tab_name(*t).len() as f32 * 8.2;
+            let before: f32 = Tab::ALL.iter().take_while(|t| **t != tab).map(wide).sum();
+            let middle = before - (cx.size.0 - 40.0 - wide(&tab)) / 2.0;
+            cx.memory.scroll_to(key_of("tabs"), middle.max(0.0), true);
+        }
         self.ask(shared);
     }
 
     pub fn narrow(&mut self, only: Only, shared: &Shared, cx: &mut Cx<Msg>) {
         (self.only, self.count, self.known) = (only, PAGE, false);
-        cx.memory.scroll_to(scroller(&self.place), 0.0, false);
+        cx.memory.scroll_to(scroller(&self.place, self.tab), 0.0, false);
         self.ask(shared);
     }
 
     pub fn search(&mut self, shared: &Shared, cx: &mut Cx<Msg>) {
         self.shown_words = self.words.text();
         self.count = PAGE;
-        cx.memory.scroll_to(scroller(&self.place), 0.0, false);
+        cx.memory.scroll_to(scroller(&self.place, self.tab), 0.0, false);
         self.ask(shared);
     }
 
@@ -293,7 +330,7 @@ impl Inbox {
 
     /// Scrolls so that this line can be seen.
     pub fn show(&self, id: i64, cx: &mut Cx<Msg>) {
-        let key = scroller(&self.place);
+        let key = scroller(&self.place, self.tab);
         let (offset, view) = cx.memory.scroll_of(key);
         let place = LAST_PLACES.with_borrow(|p| p.get(&id).copied());
         if let Some((top, height)) = place {
@@ -350,7 +387,7 @@ impl Inbox {
     pub fn view(&mut self, shared: &Shared, open: Option<i64>, width: f32, cx: &mut Cx<Msg>) -> El<Msg> {
         let look = &shared.look;
         let head = self.head(shared, cx);
-        let key = scroller(&self.place);
+        let key = scroller(&self.place, self.tab);
         let (offset, seen) = cx.memory.scroll_of(key);
         self.pull(key, shared, cx);
         shared.pictures.hold(cx.memory.speed_of(key) > 1800.0);
@@ -368,7 +405,7 @@ impl Inbox {
         } else if waits {
             self.bones(shared, &sizes, cx)
         } else if self.lines.is_empty() && self.gaps.is_empty() {
-            self.empty(shared)
+            column().wide().maybe(self.others(shared)).with(self.empty(shared))
         } else {
             self.lines_in(shared, open, width, &sizes, (offset, if seen > 0.0 { seen } else { cx.size.1 }), cx)
         };
@@ -411,8 +448,12 @@ impl Inbox {
             None => shared.unread(Role::Inbox),
         };
         let unread = if self.place.is("inbox") && !self.is_searching() { unread } else { 0 };
+        let tabs = self.has_tabs(shared);
+        let in_tab: u32 = shared.in_tab(self.tab, self.account.as_deref()).map(|n| n.unread).sum();
+        let unread = if tabs { in_tab } else { unread };
         let note = match (unread, shared.accounts.len(), shared.narrow) {
             (0, ..) => String::new(),
+            (n, ..) if tabs => format!("{n} unread in {}", tab_name(self.tab)),
             (n, many, true) if many > 1 && self.account.is_none() => format!("{n} unread in {many} accounts"),
             (n, ..) => format!("{n} unread"),
         };
@@ -464,6 +505,19 @@ impl Inbox {
             );
         if typed {
             search = search.with(icon_button(look, icons::X, "Clear the search", 28.0, Msg::ClearSearch));
+        } else if tabs {
+            let on = self.only != Only::All;
+            let size = if shared.narrow { 40.0 } else { 30.0 };
+            let one = stack()
+                .middle()
+                .size(size, size)
+                .round(12.0)
+                .hover(if on { look.lead } else { look.list })
+                .with(icon(icons::SLIDERS_HORIZONTAL, 20.0, if on { look.on_lead } else { look.ink }))
+                .on_click(Msg::Above(Above::Filter(0.0, 0.0)))
+                .role(Kind::Switch(on))
+                .name("Show only some mails");
+            search = search.with(if on { one.fill(look.lead) } else { one }.offset(6.0, 0.0));
         } else if !shared.narrow && !shared.touch {
             search = search.with(
                 row()
@@ -485,6 +539,7 @@ impl Inbox {
             (Only::WithFiles, "Files", Some(icons::PAPERCLIP)),
         ];
         let (chip, chip_words) = if shared.narrow { (36.0, 14.0) } else { (30.0, 13.0) };
+        let strip = tabs.then(|| self.strip_of_tabs(shared, &options));
         let chips = row().gap(6.0).with_all(options.into_iter().map(|(only, name, sign)| {
             let on = only == self.only;
             let (back, front) = if on { (look.ink, look.paper) } else { (look.paper, look.ink2) };
@@ -540,7 +595,10 @@ impl Inbox {
                 .with(stack().h(12.0))
                 .with(search)
                 .with(stack().h(12.0))
-                .with(scroll_sideways(key_of("narrower"), look.list, chips));
+                .with(match strip {
+                    Some(strip) => scroll_sideways(key_of("tabs"), look.list, strip),
+                    None => scroll_sideways(key_of("narrower"), look.list, chips),
+                });
         }
         column()
             .wide()
@@ -557,7 +615,114 @@ impl Inbox {
             .with(stack().h(12.0))
             .with(search)
             .with(stack().h(12.0))
-            .with(chips)
+            .with(strip.unwrap_or(chips))
+    }
+
+    /// The tabs beside each other. Where there is little room, only the chosen
+    /// one says its name.
+    fn strip_of_tabs(&self, shared: &Shared, filters: &[(Only, &str, Option<Icon>)]) -> El<Msg> {
+        let look = &shared.look;
+        let (high, words) = if shared.narrow { (42.0, 15.0) } else { (36.0, 13.5) };
+        let filter = filters.iter().find(|(only, ..)| *only == self.only && *only != Only::All).map(|(_, name, _)| {
+            row()
+                .h(high)
+                .inset(14.0, 0.0, 10.0, 0.0)
+                .round(high / 2.0)
+                .gap(6.0)
+                .fill(look.lead)
+                .with(say(*name, words, 650.0, look.on_lead))
+                .with(icon(icons::X, 16.0, look.on_lead).stroke(2.2))
+                .on_click(Msg::Narrow(Only::All))
+                .name(format!("Not only {name}"))
+        });
+        row().gap(if shared.narrow { 4.0 } else { 6.0 }).maybe(filter).with_all(Tab::ALL.into_iter().map(|tab| {
+            let on = tab == self.tab;
+            let new: u32 = shared.in_tab(tab, self.account.as_deref()).map(|n| n.new).sum();
+            let ink = if on { look.paper } else { look.ink2 };
+            let count = (new > 0 && !on).then(|| {
+                let text = if new > 99 { "99+".to_owned() } else { new.to_string() };
+                stack()
+                    .middle()
+                    .h(20.0)
+                    .least_wide(20.0)
+                    .pads(6.0, 0.0)
+                    .round(10.0)
+                    .fill(look.lead_soft)
+                    .with(say(text, 12.0, 700.0, look.ink))
+            });
+            let name = (on || shared.narrow).then(|| say(tab_name(tab), words, if on { 650.0 } else { 550.0 }, ink));
+            let one = row()
+                .h(high)
+                .pads(if shared.narrow { 13.0 } else { 11.0 }, 0.0)
+                .round(high / 2.0)
+                .gap(7.0)
+                .hover(if on { look.ink } else { look.field })
+                .with(icon(tab_icon(tab), if shared.narrow { 20.0 } else { 18.0 }, ink))
+                .maybe(name)
+                .maybe(count)
+                .on_click(Msg::Tab(tab))
+                .role(Kind::Switch(on))
+                .name(if new > 0 { format!("{}, {new} new", tab_name(tab)) } else { tab_name(tab).to_owned() });
+            if on { one.fill(look.ink) } else { one }
+        }))
+    }
+
+    /// One line in the first tab that says what is new in the others.
+    fn others(&self, shared: &Shared) -> Option<El<Msg>> {
+        if !self.has_tabs(shared) || self.tab != Tab::Primary || self.only != Only::All {
+            return None;
+        }
+        let look = &shared.look;
+        let mut news: Vec<_> = Tab::ALL[1..]
+            .iter()
+            .flat_map(|tab| shared.in_tab(*tab, self.account.as_deref()))
+            .filter(|n| n.new > 0)
+            .collect();
+        news.sort_by_key(|n| std::cmp::Reverse(n.latest));
+        let first = news.first()?.tab;
+        let count: u32 = news.iter().map(|n| n.new).sum();
+        let mut tabs: Vec<Tab> = news.iter().map(|n| n.tab).collect();
+        let mut seen = Vec::new();
+        tabs.retain(|t| {
+            !seen.contains(t) && {
+                seen.push(*t);
+                true
+            }
+        });
+        let mut names: Vec<&str> = Vec::new();
+        for name in news.iter().flat_map(|n| &n.from) {
+            if names.len() < 4 && !names.contains(&name.as_str()) {
+                names.push(name);
+            }
+        }
+        let side = if shared.narrow { 20.0 } else { 16.0 };
+        let what = if count == 1 { "1 new in another tab".to_owned() } else { format!("{count} new in other tabs") };
+        Some(
+            column().wide().h(OTHERS).inset(side, 2.0, side, 10.0).with(
+                row()
+                    .wide()
+                    .h(OTHERS - 12.0)
+                    .pads(14.0, 0.0)
+                    .gap(13.0)
+                    .round(18.0)
+                    .fill(look.paper)
+                    .edge(look.line)
+                    .hover(look.field)
+                    .with(
+                        row().gap(7.0).with_all(tabs.iter().take(3).map(|t| icon(tab_icon(*t), 19.0, look.lead_text))),
+                    )
+                    .with(column().wide().gap(1.0).with(say(what.clone(), 14.5, 650.0, look.ink)).with(tell(
+                        names.join(", "),
+                        13.5,
+                        450.0,
+                        look.ink2,
+                        18.0,
+                        1,
+                    )))
+                    .on_click(Msg::Tab(first))
+                    .name(what),
+            ),
+        )
     }
 
     fn name(&self, shared: &Shared) -> String {
@@ -624,8 +789,13 @@ impl Inbox {
         };
         let mut under = String::new();
         // Nobody can read what flies past, so shapes will do.
-        let flies = cx.memory.speed_of(scroller(&self.place)) > 9000.0;
+        let flies = cx.memory.speed_of(scroller(&self.place, self.tab)) > 9000.0;
         let mut places = Vec::with_capacity(self.lines.len());
+        if let Some(others) = self.others(shared) {
+            let mut others = Some(others);
+            out = place(out, &mut y, OTHERS, &mut || others.take().unwrap_or_else(stack));
+        }
+        let posters = self.has_tabs(shared) && self.tab == Tab::Promotions && sizes.strips;
         for (i, line) in self.lines.iter().enumerate() {
             for gap in self.gaps.iter().filter(|g| g.before == Some(line.id)) {
                 let height = cx.memory.glide_from(gap.key, gap.height, 0.0, 0.24, Curve::Standard);
@@ -655,7 +825,12 @@ impl Inbox {
             // A desk shows more mails when those with files say less.
             let strip = !extras.files.is_empty() || !extras.pictures.is_empty();
             let lines = if !shared.narrow && strip && extras.cover.is_none() { lines.min(1) } else { lines };
-            let height = line_height(sizes, lines, &extras);
+            let poster = posters && extras.cover.is_some();
+            let height = if poster {
+                POSTER + 24.0 + sizes.line1 + 1.0 + sizes.line2 + 12.0
+            } else {
+                line_height(sizes, lines, &extras)
+            };
             if y <= offset + 40.0 {
                 under = present::local(line.date).map(|t| present::heading(t.date_naive(), today)).unwrap_or_default();
             }
@@ -664,7 +839,7 @@ impl Inbox {
                 if flies {
                     shape(look, sizes, height, line.id)
                 } else {
-                    self.one(i, line, &extras, lines, height, open, shared, sizes, now)
+                    self.one(i, line, &extras, lines, height, poster.then_some(width), open, shared, sizes, now)
                 }
             });
         }
@@ -696,6 +871,8 @@ impl Inbox {
         extras: &Extras,
         words: u16,
         height: f32,
+        // The width of the list, when the mail is shown with its picture on top.
+        poster: Option<f32>,
         open: Option<i64>,
         shared: &Shared,
         sizes: &Sizes,
@@ -726,10 +903,11 @@ impl Inbox {
             .wide()
             .h(sizes.line1)
             .gap(8.0)
+            .maybe((unread && poster.is_some()).then(|| stack().size(8.0, 8.0).round(4.0).fill(look.dot)))
             .with(say(who.clone(), sizes.who, strong, look.ink).shrink())
             .maybe((line.count > 1).then(|| say(line.count.to_string(), 12.0, 600.0, look.ink2)))
             .maybe(
-                tags.filter(|_| !shared.narrow || (line.count < 2 && !line.flags.flagged()))
+                tags.filter(|_| poster.is_none() && (!shared.narrow || (line.count < 2 && !line.flags.flagged())))
                     .map(|name| tag(look, name)),
             )
             .with(space())
@@ -737,7 +915,7 @@ impl Inbox {
                 extras
                     .labels
                     .iter()
-                    .filter(|_| !sizes.strips)
+                    .filter(|_| !sizes.strips || poster.is_some())
                     .take(4)
                     .map(|(_, colour)| stack().size(8.0, 8.0).round(4.0).fill(crate::look::label_ink(*colour))),
             )
@@ -770,8 +948,48 @@ impl Inbox {
                 )
                 .maybe(more)
         });
-        let body = column().wide().with(first).with(stack().h(1.0)).with(second).maybe(labels).maybe(strip);
-        let dot = unread.then(|| {
+        let account_face = parts::face_of(
+            shared,
+            &name,
+            &address,
+            account,
+            line.bulk,
+            if poster.is_some() { 42.0 } else { sizes.face },
+            !self.place.is("junk"),
+        );
+        let side = match (poster.is_some(), shared.narrow) {
+            (true, true) => 20.0,
+            (true, false) => 16.0,
+            (false, true) => 6.0,
+            (false, false) => 8.0,
+        };
+        let inside = match (poster, &extras.cover) {
+            (Some(width), Some(key)) => column()
+                .wide()
+                .h(height - 12.0)
+                .round(20.0)
+                .fill(look.paper)
+                .edge(if chosen { look.lead } else { look.line })
+                .with(parts::poster(shared, key, account, width - 2.0 * side, POSTER, 20.0))
+                .with(row().wide().gap(12.0).inset(14.0, 12.0, 14.0, 12.0).with(account_face).with(
+                    column().wide().with(first).with(stack().h(1.0)).with(stack().wide().h(sizes.line2).with(tell(
+                        subject,
+                        sizes.subject,
+                        strong,
+                        look.ink,
+                        sizes.line2,
+                        1,
+                    ))),
+                )),
+            _ => row()
+                .wide()
+                .align(Side::Start)
+                .gap(12.0)
+                .inset(18.0, 12.0, 12.0, 12.0)
+                .with(account_face)
+                .with(column().wide().with(first).with(stack().h(1.0)).with(second).maybe(labels).maybe(strip)),
+        };
+        let dot = (unread && poster.is_none()).then(|| {
             stack()
                 .size(8.0, 8.0)
                 .round(4.0)
@@ -792,29 +1010,12 @@ impl Inbox {
             ink: if look.dark { look.list } else { look.paper },
             then: Msg::Put(Role::Trash, ids),
         };
-        let side = if shared.narrow { 6.0 } else { 8.0 };
         let mut own = stack()
             .wide()
-            .h(height - 2.0)
-            .round(16.0)
+            .h(height - if poster.is_some() { 12.0 } else { 2.0 })
+            .round(if poster.is_some() { 20.0 } else { 16.0 })
             .hover(if chosen { look.lead_soft } else { look.field })
-            .with(
-                row()
-                    .wide()
-                    .align(Side::Start)
-                    .gap(12.0)
-                    .inset(18.0, 12.0, 12.0, 12.0)
-                    .with(parts::face_of(
-                        shared,
-                        &name,
-                        &address,
-                        account,
-                        line.bulk,
-                        sizes.face,
-                        !self.place.is("junk"),
-                    ))
-                    .with(body),
-            )
+            .with(inside)
             .maybe(dot)
             .on_click(Msg::Open(line.id))
             .on_press(Msg::Ahead(line.id))
@@ -938,6 +1139,14 @@ impl Inbox {
             ("Nothing found", "Try fewer words, or the beginning of a name.")
         } else if self.only == Only::Unread {
             ("You have read everything", "New mail appears here as it arrives.")
+        } else if self.has_tabs(shared) && self.tab != Tab::Primary {
+            let text = match self.tab {
+                Tab::Social => "Mail from networks of people appears here.",
+                Tab::Promotions => "Offers and newsletters appear here.",
+                Tab::Updates => "Orders, bills, codes and reminders appear here.",
+                _ => "Mail from lists and groups appears here.",
+            };
+            ("Nothing in this tab", text)
         } else if self.place.is("inbox") && self.only == Only::All {
             ("Your inbox is empty", "New mail appears here as it arrives.")
         } else if self.place == Place::Starred || self.only == Only::Starred {
@@ -954,6 +1163,26 @@ impl Inbox {
             .with(title(head, 19.0, look.ink, 2))
             .with(stack().h(4.0))
             .with(tell(text, 14.0, 400.0, look.ink2, 20.0, 3))
+    }
+}
+
+pub fn tab_name(tab: Tab) -> &'static str {
+    match tab {
+        Tab::Primary => "Primary",
+        Tab::Social => "Social",
+        Tab::Promotions => "Promotions",
+        Tab::Updates => "Updates",
+        Tab::Forums => "Forums",
+    }
+}
+
+pub fn tab_icon(tab: Tab) -> Icon {
+    match tab {
+        Tab::Primary => icons::INBOX,
+        Tab::Social => icons::USERS,
+        Tab::Promotions => icons::TAG,
+        Tab::Updates => icons::BELL,
+        Tab::Forums => icons::MESSAGES,
     }
 }
 

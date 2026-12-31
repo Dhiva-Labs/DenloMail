@@ -1,11 +1,13 @@
 //! How the screens lie beside and above each other: the sidebar, the list and
 //! the mail on a desk; one at a time on a phone.
 
-use crate::look::{SHADOW, say, title};
+use crate::look::{SHADOW, say, tell, title};
 use crate::parts::{self, Choice, cover, face, icon_button, long_menu};
 use crate::present;
-use crate::{Above, DenloMail, Msg, Place, Screen};
+use crate::{Above, DenloMail, Msg, Place, Screen, inbox};
 use denlomail_core::imap_client::Role;
+use denlomail_core::store::Only;
+use denlomail_core::tabs::Tab;
 use denlomail_kit::icons;
 use denlomail_kit::node::{El, Role as Kind, blend, column, icon, row, scroll, space, stack};
 use denlomail_kit::stage::{Curve, Cx};
@@ -648,6 +650,12 @@ impl DenloMail {
                     Choice::new(icons::TAG, "Labels", Msg::Above(Above::Labels(ids.clone(), x, y))),
                     Choice::new(icons::USER, "Who it is from and to", Msg::Details(id)),
                 ];
+                if self.inbox.has_tabs(&self.shared) {
+                    items.insert(
+                        4,
+                        Choice::new(icons::INBOX, "Move to a tab", Msg::Above(Above::Tabs(ids.clone(), x, y))),
+                    );
+                }
                 items.push(if self.inbox.place.is("junk") {
                     Choice::new(icons::INBOX, "This isn't junk", Msg::Put(Role::Inbox, ids))
                 } else {
@@ -666,7 +674,7 @@ impl DenloMail {
                 let line = self.inbox.line_at(index)?.clone();
                 let ids = if line.mails.is_empty() { vec![line.id] } else { line.mails.clone() };
                 let (seen, starred) = (line.flags.seen(), line.flags.flagged());
-                let items = vec![
+                let mut items = vec![
                     Choice::new(icons::ARCHIVE, "Archive", Msg::Put(Role::Archive, ids.clone())),
                     Choice::new(icons::TRASH_2, "Move to Trash", Msg::Put(Role::Trash, ids.clone())),
                     Choice::new(icons::FOLDER_INPUT, "Move to a folder", Msg::Above(Above::Folders(ids.clone(), x, y))),
@@ -681,10 +689,95 @@ impl DenloMail {
                         if starred { "Remove the star" } else { "Give it a star" },
                         Msg::Star(ids.clone(), !starred),
                     ),
-                    Choice::new(icons::SHIELD_ALERT, "Move to Junk", Msg::Put(Role::Junk, ids)),
+                    Choice::new(icons::SHIELD_ALERT, "Move to Junk", Msg::Put(Role::Junk, ids.clone())),
                 ];
+                if self.inbox.has_tabs(&self.shared) {
+                    items.insert(2, Choice::new(icons::INBOX, "Move to a tab", Msg::Above(Above::Tabs(ids, x, y))));
+                }
                 let height = tall(items.len());
                 put(long_menu(&look, "", if narrow { w } else { 240.0 }, h * 0.7, items), x, y, 240.0, height)
+            }
+            Above::Filter(x, y) => {
+                let options = [
+                    (Only::All, "All mails", icons::INBOX),
+                    (Only::Unread, "Unread", icons::MAIL),
+                    (Only::Starred, "With a star", icons::STAR),
+                    (Only::WithFiles, "With files", icons::PAPERCLIP),
+                ];
+                let items = options.into_iter().map(|(only, name, sign)| {
+                    let mut one = Choice::new(sign, name, Msg::Narrow(only));
+                    one.on = self.inbox.only() == only;
+                    one
+                });
+                let menu = long_menu(&look, "Show", if narrow { w } else { 240.0 }, h * 0.7, items.collect());
+                put(menu, x - 210.0, y + 16.0, 240.0, tall(4))
+            }
+            Above::Tabs(ids, x, y) => {
+                let line = self.inbox.line(*ids.first()?)?.clone();
+                let sender = present::called(&line.from_name, &line.from_address).to_owned();
+                let subject = if line.subject.is_empty() { "(no subject)" } else { line.subject.as_str() };
+                let picks = Tab::ALL.into_iter().map(|tab| {
+                    let on = tab == self.tab;
+                    let one = row()
+                        .wide()
+                        .h(if narrow { 47.0 } else { 40.0 })
+                        .pads(13.0, 0.0)
+                        .gap(14.0)
+                        .round(14.0)
+                        .hover(if on { look.lead_soft } else { look.field })
+                        .with(icon(inbox::tab_icon(tab), 21.0, look.ink))
+                        .with(say(inbox::tab_name(tab), 15.5, if on { 650.0 } else { 550.0 }, look.ink))
+                        .with(space())
+                        .maybe(on.then(|| icon(icons::CHECK, 20.0, look.ink).stroke(2.2)))
+                        .on_click(Msg::PickTab(tab))
+                        .role(Kind::Switch(on))
+                        .name(inbox::tab_name(tab));
+                    if on { one.fill(look.lead_soft) } else { one }
+                });
+                let always = row()
+                    .wide()
+                    .gap(12.0)
+                    .inset(4.0, 13.0, 4.0, 14.0)
+                    .with(
+                        column()
+                            .wide()
+                            .with(tell(format!("Always for {sender}"), 15.0, 650.0, look.ink, 20.0, 1))
+                            .with(tell("Past and future mail from this sender", 13.5, 450.0, look.ink2, 18.0, 1)),
+                    )
+                    .with(parts::switch(&look, self.tab_always, "Always for this sender", Msg::TabAlways));
+                let sheet = column()
+                    .w(if narrow { w } else { 340.0 })
+                    .pad(if narrow { 0.0 } else { 16.0 })
+                    .round(20.0)
+                    .fill(look.paper)
+                    .edge(look.line)
+                    .shadow(SHADOW)
+                    .blocks()
+                    .with(
+                        column()
+                            .wide()
+                            .inset(if narrow { 10.0 } else { 4.0 }, 6.0, 10.0, 10.0)
+                            .gap(3.0)
+                            .with(title("Move to a tab", 20.0, look.ink, 1).role(Kind::Heading))
+                            .with(tell(format!("{subject}, from {sender}"), 14.0, 450.0, look.ink2, 19.0, 1)),
+                    )
+                    .with_all(picks)
+                    .with(stack().h(8.0))
+                    .with(parts::line(&look))
+                    .with(
+                        column().wide().pads(if narrow { 10.0 } else { 0.0 }, 0.0).with(always).with(
+                            row()
+                                .wide()
+                                .h(if narrow { 50.0 } else { 42.0 })
+                                .justify(Side::Middle)
+                                .round(16.0)
+                                .fill(look.lead)
+                                .with(say("Move", 16.0, 700.0, look.on_lead))
+                                .on_click(Msg::PutInTab(ids))
+                                .name("Move"),
+                        ),
+                    );
+                put(sheet, x, y + 8.0, 340.0, 430.0)
             }
             Above::Side => {
                 let wide = 312.0_f32.min(w - 56.0);

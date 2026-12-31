@@ -8,6 +8,7 @@ use denlomail_core::imap_client::Role;
 use denlomail_core::labels::Label;
 use denlomail_core::proxy::{Proxy, Way};
 use denlomail_core::store::FolderInfo;
+use denlomail_core::tabs::{Tab, TabNews};
 use denlomail_engine::{AccountInfo, Command, Engine};
 use denlomail_pen::Pen;
 use std::cell::RefCell;
@@ -56,6 +57,8 @@ pub struct Choices {
     pub fetch: Fetch,
     /// One line for each conversation.
     pub threads: bool,
+    /// The inbox in tabs, with mail from people apart.
+    pub tabs: bool,
     /// What is put under every new mail.
     pub signature: String,
     pub has_microsoft_id: bool,
@@ -90,6 +93,7 @@ pub struct Shared {
     pub accounts: Vec<AccountInfo>,
     pub folders: Vec<FolderInfo>,
     pub labels: Vec<Label>,
+    pub tabs: Vec<TabNews>,
     pub app_proxy: Option<Proxy>,
     pub pictures: Pictures,
     pub pick_files: Box<dyn Fn()>,
@@ -116,6 +120,7 @@ impl Shared {
             accounts: Vec::new(),
             folders: Vec::new(),
             labels: Vec::new(),
+            tabs: Vec::new(),
             app_proxy: None,
             pictures,
             pick_files,
@@ -182,6 +187,11 @@ impl Shared {
 
     pub fn unread(&self, role: Role) -> u32 {
         self.folders.iter().filter(|f| f.role == role.as_str()).map(|f| f.unread).sum()
+    }
+
+    /// What there is in a tab, of one account or of all.
+    pub fn in_tab<'a>(&'a self, tab: Tab, account: Option<&'a str>) -> impl Iterator<Item = &'a TabNews> {
+        self.tabs.iter().filter(move |n| n.tab == tab && account.is_none_or(|a| n.account == a))
     }
 
     /// "SSH", when this account's mail goes through a proxy.

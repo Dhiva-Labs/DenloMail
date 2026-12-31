@@ -73,6 +73,7 @@ pub enum Msg {
     Light(Light),
     Compact,
     Threads,
+    Tabs,
     Fetch(Fetch),
     Signature,
 }
@@ -486,12 +487,22 @@ impl Settings {
                 toggle(look, "Compact lines", "More mails fit into the list.", shared.choices.compact, Msg::Compact)
                     .line_bottom(look.line),
             )
+            .with(
+                toggle(
+                    look,
+                    "Group mails into conversations",
+                    "Answers to a mail stay with it, as one line.",
+                    shared.choices.threads,
+                    Msg::Threads,
+                )
+                .line_bottom(look.line),
+            )
             .with(toggle(
                 look,
-                "Group mails into conversations",
-                "Answers to a mail stay with it, as one line.",
-                shared.choices.threads,
-                Msg::Threads,
+                "Tabs in the inbox",
+                "Mail from people apart from offers, news and lists. It is sorted on this device.",
+                shared.choices.tabs,
+                Msg::Tabs,
             ));
         out.with(section(look, "Colours", "Each comes light and dark."))
             .with(grid)
@@ -698,6 +709,10 @@ impl Settings {
             Msg::Threads => {
                 shared.choices.threads = !shared.choices.threads;
                 shared.choose("threads", shared.choices.threads);
+            }
+            Msg::Tabs => {
+                shared.choices.tabs = !shared.choices.tabs;
+                shared.choose("tabs", shared.choices.tabs);
             }
             Msg::Fetch(fetch) => {
                 shared.choices.fetch = fetch;

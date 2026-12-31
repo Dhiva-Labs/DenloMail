@@ -18,6 +18,7 @@ use denlomail_core::proxy::{Proxy, Way};
 use denlomail_core::secrets::SecretStore;
 use denlomail_core::send::{Draft, File};
 use denlomail_core::store::{Access, FolderInfo, List, Only, Store, Summary, Viewer};
+use denlomail_core::tabs::{Tab, TabNews};
 use denlomail_core::tls::Tls;
 use denlomail_core::{Account, Error, LARGEST_WHOLE, Mail, Result, SendOutcome, SentCopy};
 use std::path::{Path, PathBuf};
@@ -29,6 +30,11 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const NEWEST: u32 = 500;
 /// The most that is attached to one mail, in bytes.
 const LARGEST: usize = 18_000_000;
+
+/// Seconds since 1970.
+fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |t| t.as_secs() as i64)
+}
 
 /// What a window shows: which list, and what to leave out of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +104,11 @@ pub enum Command {
     DeleteLabel(i64),
     /// Puts a label on these mails, or takes it off.
     Label(Vec<i64>, i64, bool),
+    /// Puts the conversations of these mails into a tab of the inbox; with
+    /// `true`, also all other mail from their senders, now and later.
+    PutInTab(Vec<i64>, Tab, bool),
+    /// The person looks at this tab now.
+    SawTab(Tab),
     /// Write the attachment to a file that can be opened; see [`Event::File`].
     OpenFile(i64, usize),
     Send(Box<Outgoing>),
@@ -155,6 +166,8 @@ pub enum Event {
     Accounts(Vec<AccountInfo>),
     Folders(Vec<FolderInfo>),
     Labels(Vec<Label>),
+    /// What is unread and new in the tabs of every inbox.
+    Tabs(Vec<TabNews>),
     /// The proxy of the whole app.
     Proxy(Option<Proxy>),
     /// Whether what was asked about a proxy worked.
@@ -304,6 +317,7 @@ impl Reader {
         mails.truncate(count as usize);
         (self.tell)(Event::Folders(self.store.overview()?));
         (self.tell)(Event::Labels(self.store.labels()?));
+        (self.tell)(Event::Tabs(self.store.tab_news(now())?));
         (self.tell)(Event::List { view, mails, more });
         Ok(())
     }
@@ -552,6 +566,11 @@ impl Worker {
                 self.changed();
                 result?;
             }
+            Command::PutInTab(ids, tab, always) => {
+                self.mail.store.put_in_tab(&ids, tab, always)?;
+                self.changed();
+            }
+            Command::SawTab(tab) => self.mail.store.saw_tab(tab, now())?,
             Command::OpenFile(id, index) => {
                 let content = self.mail.attachment(id, index)?;
                 let file = self.attached(id)?.into_iter().nth(index);
@@ -694,6 +713,7 @@ impl Worker {
         let wanted = folders.iter().filter(|f| match list {
             List::Role(role) => f.role == *role,
             List::Folder(id) => f.id == *id,
+            List::Tab(_) => f.role == "inbox",
             List::Starred | List::Label(_) | List::Search(_) => false,
         });
         for folder in wanted {

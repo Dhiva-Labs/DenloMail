@@ -7,6 +7,7 @@ use crate::imap_client::Folder;
 use crate::labels;
 use crate::parse::{Attachment, Parsed};
 use crate::send;
+use crate::tabs::{self, Tab};
 use crate::threads;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde::{Deserialize, Serialize};
@@ -249,6 +250,8 @@ pub enum List {
     /// All folders for this purpose: "inbox", "sent", "trash"...
     Role(String),
     Folder(i64),
+    /// One tab of the inbox.
+    Tab(Tab),
     /// Everything with this label, wherever it is.
     Label(i64),
     /// Everything with a star, wherever it is.
@@ -333,6 +336,13 @@ impl Store {
         }
         if version < 4 {
             db.execute_batch(&format!("BEGIN; {} PRAGMA user_version = 4; COMMIT;", labels::TABLES))?;
+        }
+        if version < 5 {
+            let change = db.unchecked_transaction()?;
+            change.execute_batch(tabs::TABLES)?;
+            tabs::sort_old_mail(&change)?;
+            change.execute_batch("PRAGMA user_version = 5")?;
+            change.commit()?;
         }
         Ok(Store { db })
     }
@@ -518,6 +528,7 @@ impl Store {
             let id = change.last_insert_rowid();
             threads::join(&change, account, &email, id, c.date.unwrap_or(m.received), c)?;
             put_content(&change, id, c)?;
+            tabs::place(&change, id, c)?;
             change
                 .prepare_cached(
                     "INSERT OR IGNORE INTO labelled (message, label, here)
@@ -538,6 +549,7 @@ impl Store {
             change.execute("DELETE FROM bodies WHERE message = ?1", [id])?;
             change.execute("DELETE FROM search WHERE rowid = ?1", [id])?;
             put_content(&change, id, content)?;
+            tabs::place(&change, id, content)?;
         }
         Ok(change.commit()?)
     }
@@ -881,6 +893,15 @@ fn tag_number(tag: Tag) -> u8 {
     }
 }
 
+pub(crate) fn tag_from(number: u8) -> Tag {
+    match number {
+        1 => Tag::Receipt,
+        2 => Tag::Ticket,
+        3 => Tag::Newsletter,
+        _ => Tag::None,
+    }
+}
+
 /// Fills in what a line says about its whole conversation.
 fn gather(line: &mut Summary, rows: &mut rusqlite::Rows) -> Result<()> {
     let mut seen = HashSet::new();
@@ -928,6 +949,7 @@ fn which(list: &List) -> Option<(Which, rusqlite::types::Value)> {
     Some(match list {
         List::Role(role) => (Which("{f}.role = ?2"), role.clone().into()),
         List::Folder(id) => (Which("{m}.folder = ?2"), (*id).into()),
+        List::Tab(tab) => (Which("{f}.role = 'inbox' AND {m}.tab = ?2"), i64::from(tab.number()).into()),
         List::Label(id) => (
             Which("{m}.id IN (SELECT message FROM labelled WHERE label = ?2) AND {f}.role NOT IN ('trash', 'junk')"),
             (*id).into(),
@@ -967,12 +989,7 @@ fn summary(r: &Row) -> rusqlite::Result<(Summary, i64)> {
         files: r.get(9)?,
         recipients: r.get(10)?,
         thread: r.get(11)?,
-        tag: match r.get::<_, u8>(12)? {
-            1 => Tag::Receipt,
-            2 => Tag::Ticket,
-            3 => Tag::Newsletter,
-            _ => Tag::None,
-        },
+        tag: tag_from(r.get(12)?),
         bulk: r.get(13)?,
         cover: r.get(14)?,
         attached: serde_json::from_str(&attached).unwrap_or_default(),
@@ -1047,6 +1064,57 @@ mod tests {
 
     fn found(store: &Store, words: &str) -> Vec<String> {
         store.search(Viewer::Person, words, 10).unwrap().into_iter().map(|s| s.subject).collect()
+    }
+
+    #[test]
+    fn every_mail_has_its_tab() {
+        let (mut store, folder) = store();
+        let from = |uid: u32, address: &str, subject: &str, tab: Tab| {
+            let mut mail = mail(uid, subject, "");
+            mail.content.from_address = address.into();
+            (mail.content.tab, mail.content.bulk) = (tab, tab != Tab::Primary);
+            mail
+        };
+        let shop = |uid| from(uid, "shop@example.com", "Winter linen", Tab::Promotions);
+        let added = store.add_messages(folder, &[from(1, "ada@example.com", "Hi", Tab::Primary), shop(2)]).unwrap();
+        let in_tab = |store: &Store, tab| -> Vec<i64> {
+            let lines = store.conversations(Viewer::Person, &List::Tab(tab), Only::All, None, 9).unwrap();
+            lines.iter().map(|l| l.id).collect()
+        };
+        assert_eq!(
+            (in_tab(&store, Tab::Primary), in_tab(&store, Tab::Promotions)),
+            (vec![added[0].1], vec![added[1].1])
+        );
+        // What a person says holds for the mail that is here and for what comes.
+        store.put_in_tab(&[added[1].1], Tab::Updates, true).unwrap();
+        let later = store.add_messages(folder, &[shop(3)]).unwrap();
+        assert_eq!(in_tab(&store, Tab::Updates), [later[0].1, added[1].1]);
+        store.put_in_tab(&[later[0].1], Tab::Forums, false).unwrap();
+        assert_eq!((in_tab(&store, Tab::Forums), in_tab(&store, Tab::Updates)), (vec![later[0].1], vec![added[1].1]));
+        let news = store.tab_news(4).unwrap();
+        let of = |tab| news.iter().find(|n| n.tab == tab).map(|n| (n.unread, n.new, n.from.join(", ")));
+        assert_eq!(of(Tab::Updates), Some((1, 1, "shop@example.com".into())));
+        assert_eq!(of(Tab::Social), None);
+        store.saw_tab(Tab::Updates, 3).unwrap();
+        assert_eq!(
+            store.tab_news(4).unwrap().iter().find(|n| n.tab == Tab::Updates).map(|n| (n.unread, n.new)),
+            Some((1, 0))
+        );
+    }
+
+    #[test]
+    fn an_answer_stays_with_the_people() {
+        let (mut store, folder) = store();
+        let mut question = mail(1, "The review", "");
+        question.content.message_id = Some("one@example.com".into());
+        question.content.from_address = "ada@example.com".into();
+        let mut answer = mail(2, "Re: The review", "");
+        answer.content.references = vec!["one@example.com".into()];
+        answer.content.from_address = "no-reply@calendar.example".into();
+        (answer.content.tab, answer.content.bulk) = (Tab::Updates, true);
+        store.add_messages(folder, &[question, answer]).unwrap();
+        let lines = store.conversations(Viewer::Person, &List::Tab(Tab::Primary), Only::All, None, 9).unwrap();
+        assert_eq!(lines.iter().map(|l| l.count).collect::<Vec<_>>(), [2]);
     }
 
     #[test]
