@@ -18,7 +18,10 @@ function Run([string]$what, [scriptblock]$command) {
 }
 
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
-$version = (Select-String -Path (Join-Path $root 'Cargo.toml') -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+# The Store takes no package whose version starts with 0, so the first number is
+# one higher there: 0.1.0 becomes 1.1.0.0, and 1.0.0 will be 2.0.0.0.
+$version = [version](Select-String -Path (Join-Path $root 'Cargo.toml') -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+$version = "$($version.Major + 1).$($version.Minor).$($version.Build).0"
 $sdk = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory |
     Where-Object Name -match '^10\.' | Sort-Object { [version]$_.Name } -Descending |
     ForEach-Object { Join-Path $_.FullName 'x64' } |
@@ -32,7 +35,7 @@ try {
     Copy-Item (Join-Path $root 'dist\LICENCES.txt') $stage
     Copy-Item -Recurse (Join-Path $PSScriptRoot 'Assets') $stage
     $manifest = (Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml.in') -Raw).
-        Replace('@NAME@', $Name).Replace('@PUBLISHER@', $Publisher).Replace('@VERSION@', "$version.0")
+        Replace('@NAME@', $Name).Replace('@PUBLISHER@', $Publisher).Replace('@VERSION@', $version)
     [IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest)
     # So Windows finds the right size of each picture.
     Push-Location $stage

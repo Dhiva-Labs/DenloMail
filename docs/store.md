@@ -63,8 +63,25 @@ Raise `version` in `Cargo.toml` for every release, `versionCode` in `android/app
 
 1. `packaging/android/build.sh` makes `dist/android/denlo-mail.aab`, signed with the upload key that `android/keystore.properties` names.
 2. Create the app in the Play Console: Denlo Mail, app, free. The id is `com.dhivalabs.denlomail`.
-3. Fill in the forms with the answers above, and add `store/icon-512.png`, `store/feature.png` and the pictures in `store/phone`.
+3. Fill in the forms with the answers above and below, and add `store/icon-512.png`, `store/feature.png` and the pictures in `store/phone` and `store/tablet`.
 4. Upload the bundle to the internal test first, install it from there, then promote it.
+5. A personal developer account has to run a closed test with at least 12 people for 14 days before it can ask for production.
+
+**Data safety.** For Google, "collected" means that data leaves the device, also when it goes only to the person's own mail provider. So the answers there are not "none":
+
+| Question | Answer |
+|---|---|
+| Collects or shares data | Yes, collects. Nothing is shared: mail goes where the person sends it |
+| Encrypted on the way | Yes |
+| Can people have their data deleted | Yes, https://denlomail.dhivalabs.com/data/ |
+| Name, email address, user IDs | Collected, needed; for app functionality and account management |
+| Emails | Collected, needed; for app functionality |
+| Photos, videos, sound files, files and documents | Collected, optional (attachments); for app functionality |
+| Location, contacts, calendar, app activity, crash logs, device IDs | Not collected |
+
+**Other forms.** Sign-in needed: yes, with the test account for reviewers. Ads: no. Advertising ID: no. News, health, finance or government app: no. Age: 18 and over, so that the rules for children's apps don't apply. Content rating: communication app, people can exchange mail with anyone, no content of our own.
+
+**What's new.** The first version. Mails as they were made, tabs, labels, all accounts in one inbox, seven looks and a proxy.
 
 ### Snap Store
 
@@ -74,7 +91,7 @@ The name `denlo-mail` is reserved. GitHub builds the Snap for amd64 and arm64 wi
 snapcraft upload --release=edge denlo-mail_<version>_amd64.snap
 ```
 
-Move it on with `snapcraft release denlo-mail <revision> stable`. Icon, texts and links come from `snap/snapcraft.yaml`; the pictures in `store/computer`, `store/banner.png` and the categories are added on the store's website.
+Move it on with `snapcraft release denlo-mail <revision> stable`. The entry was filled from `snap/snapcraft.yaml` once, and is edited on the store's website since then, where the pictures (`store/computer`, `store/banner.png`), the categories and the links were added. Change texts in both places, or switch "Update metadata on release" back on in the store's settings.
 
 ### PPA
 
@@ -89,7 +106,27 @@ dput dhiva-apps dist/ppa/denlo-mail_<version>-1~resolute1_source.changes
 1. Reserve the name Denlo Mail in Partner Center. Under "Product identity" it has to say `Dhiva-Labs.DenloMail` and the publisher that `packaging/windows/msix/build.ps1` has; otherwise change them there.
 2. GitHub builds and tests the package with every push to `main`: `denlo-mail-msix` under "Artifacts" of the run. The Store signs it.
 3. The app needs `runFullTrust`. The reason for the form: "Denlo Mail is a desktop program with its own window. It needs full trust to run as one, to keep mail in the person's app data, to use the Windows Credential Manager and to save attachments to Downloads."
-4. Add `store/icon-300.png` and the pictures in `store/computer`.
+4. The Store takes no version that starts with 0, so `build.ps1` adds one to the first number: 0.1.0 becomes 1.1.0.0.
+5. Add `store/icon-300.png` and the pictures in `store/computer`.
+6. The first submission can go to a private audience, a list of Microsoft accounts. After a public one that can't be chosen any more.
+
+**Features** (200 characters each at most):
+
+- Mails show the way the sender made them, with pictures, colours and tables
+- All accounts in one inbox, or one at a time with its own folders
+- Tabs keep offers, updates, forums and social mail apart from mail that people write to you
+- Labels with colours that your mail provider keeps, so other devices show them too
+- Photos and files already show up in the list
+- Seven looks, each light and dark
+- Bold, lists, colours, links, pictures and files when you write, and a few seconds to take a mail back
+- A proxy (SSH, SOCKS5 or HTTP) for the whole app or for one account
+- No account with us, no advertising, no analytics; known tracking pictures are left out
+
+**Search words** (seven at most): mail, email, inbox, IMAP, mail client, private mail, labels
+
+**Form answers.** Category: Productivity. Price: free. Handles personal information: yes, with the privacy policy above. Website: https://denlomail.dhivalabs.com. Support: reachout@dhivalabs.com. Purchases, game recording, pen, AI-made content: no. Backup to OneDrive: no, because mail stays on the device. Age rating: communication app, people can exchange mail with anyone, no content of our own.
+
+**Notes for certification.** The app needs a mail account to show anything. Give the test account for reviewers here: address, password, and that the app finds the servers by itself.
 
 ## Before the first release
 
